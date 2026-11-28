@@ -1,21 +1,19 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.14-nightly.20261128.5413",
-  "conflicts": [
-    "apps/server/src/mcp/toolkits/preview/tools.ts",
-    "apps/web/src/components/chat/ModelPickerContent.tsx"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261128.1795882374572",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/46203629126",
   "releasedVersion": "0.1.14-nightly.20261128.1795882374572",
-  "baseCommit": "046dc7035029dfde2c4ab49ac8c7f7b17f53d8b9",
-  "sequence": 1795908476416,
-  "conflictStage": "personal",
-  "conflictIdentity": "e3705772b42935ba8a16f8e393beb3f93a89b312ac7c42441be1057f730bb348",
+  "baseCommit": "c3774a75bfbcc291939918c46712953797873e0e",
+  "sequence": 1795909922909,
+  "resolvedTestImports": [],
+  "candidateCommit": "1010537a39538dda2401600616413b48543ab3a2",
+  "candidateVersion": "0.1.14-nightly.20261128.1795909922909",
   "inputs": {
     "upstreamTag": "v0.1.14-nightly.20261128.5413",
     "pullRequests": [],
-    "resolutions": "71e41cbc04ecbb41db9757d86150349e7adad6a2ffb0d3c1fdf7f347f4beb461"
+    "resolutions": "4d74473284b48896784db13c4f173f0d204fdc9f11fe6b7c80382068043aad61"
   },
   "pullRequests": []
 }
