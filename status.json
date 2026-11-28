@@ -1,22 +1,19 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.14-nightly.20261128.5385",
-  "conflicts": [
-    "apps/server/src/environment/ServerEnvironment.test.ts",
-    "apps/web/src/components/device/DevicePanel.tsx",
-    "apps/web/src/components/settings/SavedEnvironmentRows.tsx"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261127.1795792641523",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/46163927286",
   "releasedVersion": "0.1.14-nightly.20261127.1795792641523",
   "baseCommit": "ffcca200749e84fce2d4967ff87e0cf45082779a",
-  "sequence": 1795861738811,
-  "conflictStage": "personal",
-  "conflictIdentity": "bad777f705df1bb19eb0c0a7d67b84b56e6b752c1c551cac16863f05c5dea38c",
+  "sequence": 1795882374572,
+  "resolvedTestImports": [],
+  "candidateCommit": "046dc7035029dfde2c4ab49ac8c7f7b17f53d8b9",
+  "candidateVersion": "0.1.14-nightly.20261128.1795882374572",
   "inputs": {
     "upstreamTag": "v0.1.14-nightly.20261128.5385",
     "pullRequests": [],
-    "resolutions": "a096b30f7a99f5400ae3d4ee43a2e1da35df8aeb656cced6daa95f2b3a00256d"
+    "resolutions": "71e41cbc04ecbb41db9757d86150349e7adad6a2ffb0d3c1fdf7f347f4beb461"
   },
   "pullRequests": []
 }
