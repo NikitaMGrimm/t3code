@@ -59,7 +59,10 @@ const readonlyBrowserTool = <T extends Tool.Any>(tool: T): T =>
 
 const PreviewStatusTool = Tool.make("preview_status", {
   description:
-    "Report whether a collaborative browser tab is automation-capable, including its control owner, pending dialog, URL, title, visibility, loading state, viewport mode, and measured CSS-pixel size. Server hosts report serverPageMode (native or headless) for the current tab and tabs list; absence means the host did not report the backing, not that it is native. Pass tabId to inspect a specific tab; omit it to use this agent session's current tab, or the tab the user is viewing when you have none. Server hosts also list every tab in the thread (tabs) with its owner, including tabs the user opened, and the browser profiles preview_open accepts. You can read any listed tab; act only on your own tabs, or on an unclaimed tab while no human controls it.",
+    "Report browser automation availability, owner, dialog, URL, title, visibility, loading, viewport, and CSS-pixel size. " +
+    "If tabId is null, try preview_open. Pass tabId to inspect a specific tab. By default use your current tab, or the user's viewed tab when you have none. " +
+    "Server hosts list all thread tabs and their owners, plus profiles for preview_open. When reported, serverPageMode (native or headless) describes the current tab and listed tabs. " +
+    "Read any listed tab. Act on your own tab or an unclaimed tab with no human in control.",
   parameters: PreviewAutomationTabTargetInput,
   success: PreviewAutomationStatus,
   failure: PreviewToolFailure,
