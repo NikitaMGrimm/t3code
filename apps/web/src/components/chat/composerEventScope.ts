@@ -73,7 +73,8 @@ export function useComposerPastePassthrough(open = true) {
   return {
     [COMPOSER_PASTE_PASSTHROUGH_ATTRIBUTE]: engaged ? undefined : "true",
     onPointerDownCapture: engage,
-    onInputCapture: engage,
+    // Let the input's controlled value update in the same event as engagement.
+    onInput: engage,
     onKeyDownCapture: (event: React.KeyboardEvent) => {
       if (["Shift", "Control", "Meta", "Alt"].includes(event.key)) return;
       // Paste itself is not search intent; selection and navigation chords are.

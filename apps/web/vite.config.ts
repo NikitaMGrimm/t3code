@@ -112,6 +112,7 @@ const browserTestProject = {
       "@base-ui/react/preview-card",
       "@base-ui/react/radio-group",
       "@base-ui/react/radio",
+      "@base-ui/react/toolbar",
       "@pierre/diffs/worker",
       "hast-util-to-html",
       "hast-util-to-jsx-runtime",

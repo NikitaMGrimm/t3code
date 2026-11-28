@@ -38,9 +38,11 @@ function setup(prompt: string, composerRichTextEnabled: boolean) {
     composerEditorRef: {
       current: {
         focus: vi.fn(),
+        restoreFocus: vi.fn(),
         focusAt: vi.fn(),
         focusAtEnd: vi.fn(),
         pasteAtCodeBlockEnd: () => false,
+        pasteClipboardEvent: () => false,
         readSelectionRange: () => ({ start: prompt.length, end: prompt.length }),
         captureAttachmentInsertion: () => undefined,
         requestCitationComment: vi.fn(),
