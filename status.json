@@ -1,17 +1,21 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.14-nightly.20261128.5413",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/46203629126",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.14-nightly.20261129.5425",
+  "conflicts": [
+    "apps/server/src/serverSettings.ts",
+    "apps/web/src/components/clerk/MobileClientsUserProfilePage.logic.test.ts",
+    "apps/web/src/components/clerk/MobileClientsUserProfilePage.logic.ts",
+    "apps/web/src/components/clerk/MobileClientsUserProfilePage.tsx"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261128.1795909922909",
   "releasedVersion": "0.1.14-nightly.20261128.1795909922909",
-  "baseCommit": "c3774a75bfbcc291939918c46712953797873e0e",
-  "sequence": 1795909922909,
-  "resolvedTestImports": [],
-  "candidateCommit": "1010537a39538dda2401600616413b48543ab3a2",
-  "candidateVersion": "0.1.14-nightly.20261128.1795909922909",
+  "baseCommit": "1010537a39538dda2401600616413b48543ab3a2",
+  "sequence": 1795931727367,
+  "conflictStage": "personal",
+  "conflictIdentity": "d416cae8490b430b27271e4d33e2003c93ca8d5959a2598cfd022165e30bcc7a",
   "inputs": {
-    "upstreamTag": "v0.1.14-nightly.20261128.5413",
+    "upstreamTag": "v0.1.14-nightly.20261129.5425",
     "pullRequests": [],
     "resolutions": "4d74473284b48896784db13c4f173f0d204fdc9f11fe6b7c80382068043aad61"
   },
