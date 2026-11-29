@@ -117,6 +117,8 @@ const browserTestProject = {
       "hast-util-to-html",
       "hast-util-to-jsx-runtime",
       "html-url-attributes",
+      "katex",
+      "@t3tools/client-runtime > unbash",
       "pele/lazy",
       "property-information",
       "saxes",
