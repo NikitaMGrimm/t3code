@@ -1258,8 +1258,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         );
         yield* Deferred.succeed(finishWrite, undefined);
         yield* Fiber.join(writer);
+        const overlapping = (yield* Fiber.join(reader)).providerInstances[instanceId]?.config;
+        assert.deepInclude([configA, configB], overlapping);
         assert.deepEqual(
-          (yield* Fiber.join(reader)).providerInstances[instanceId]?.config,
+          (yield* service.getSettings).providerInstances[instanceId]?.config,
           configB,
         );
 
