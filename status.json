@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.14-nightly.20261129.5438",
+  "upstreamTag": "v0.1.14-nightly.20261129.5452",
   "conflicts": [
     "apps/server/src/serverSettings.ts",
     "apps/web/src/components/SlowRpcRequestToastCoordinator.tsx",
@@ -13,11 +13,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261128.1795909922909",
   "releasedVersion": "0.1.14-nightly.20261128.1795909922909",
   "baseCommit": "1010537a39538dda2401600616413b48543ab3a2",
-  "sequence": 1795955651650,
+  "sequence": 1795978574053,
   "conflictStage": "personal",
   "conflictIdentity": "644dbe4b7bce469a7ec13c5cde146571f3ef44927913791a437ef5f30109c0a3",
   "inputs": {
-    "upstreamTag": "v0.1.14-nightly.20261129.5438",
+    "upstreamTag": "v0.1.14-nightly.20261129.5452",
     "pullRequests": [],
     "resolutions": "4d74473284b48896784db13c4f173f0d204fdc9f11fe6b7c80382068043aad61"
   },
