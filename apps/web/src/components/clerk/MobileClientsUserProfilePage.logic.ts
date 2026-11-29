@@ -1,10 +1,8 @@
 import type { RelayClientDeviceRecord } from "@t3tools/contracts/relay";
+import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
-import type { TimestampFormat } from "@t3tools/contracts/settings";
-
-import { formatDetailedTimestamp } from "../../timestampFormat";
 
 const NOTIFICATION_PREFERENCES = [
   ["notifyOnApproval", msg("approvals")],
@@ -44,11 +42,20 @@ export function mobileClientNotificationDetail(
 
 export function mobileClientUpdatedAtLabel(
   updatedAt: string,
+  locale: string | undefined,
   timestampFormat: TimestampFormat,
   resolve: MessageResolver = m,
 ): string {
-  const timestamp = formatDetailedTimestamp(updatedAt, timestampFormat, false);
-  return timestamp
-    ? resolve(msg("Updated {date}", { date: timestamp }))
-    : resolve(msg("Update time unavailable"));
+  const date = new Date(updatedAt);
+  return Number.isNaN(date.getTime())
+    ? resolve(msg("Update time unavailable"))
+    : resolve(
+        msg("Updated {date}", {
+          date: new Intl.DateTimeFormat(locale, {
+            dateStyle: "medium",
+            timeStyle: "short",
+            ...(timestampFormat === "locale" ? {} : { hour12: timestampFormat === "12-hour" }),
+          }).format(date),
+        }),
+      );
 }

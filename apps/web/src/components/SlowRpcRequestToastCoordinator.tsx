@@ -1,7 +1,7 @@
 import { msg, T, Var } from "gt-react";
 
-import { m } from "../i18n/messages";
 import { useClientSettings } from "../hooks/useSettings";
+import { m } from "../i18n/messages";
 import { type SlowRpcAckRequest, subscribeSlowRpcAckRequests } from "../rpc/requestLatencyState";
 import { formatTimestamp } from "../timestampFormat";
 import { toastManager } from "./ui/toast";

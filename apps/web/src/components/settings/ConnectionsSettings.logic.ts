@@ -1,13 +1,14 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import * as DateTime from "effect/DateTime";
-import { msg } from "gt-react";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { msg } from "gt-react";
 import { newerPersonalRelease, type PersonalUpdateStatus } from "@t3tools/shared/personalUpdate";
 
 import { resolveDesktopPairingUrl, resolveHostedPairingUrl } from "./pairingUrls";
 import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
 import { readHostedPairingRequest } from "../../hostedPairing";
 import { m, type MessageResolver } from "../../i18n/messages";
+import { formatDateTimeTimestamp } from "../../timestampFormat";
 import {
   isLoopbackHostname,
   type ServerClientSessionRecord,
@@ -35,7 +36,6 @@ import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
 } from "../desktopUpdate.logic";
-import { formatDetailedTimestamp } from "../../timestampFormat";
 import {
   resolveServerConfigVersionMismatch,
   resolveServerSelfUpdateCapability,
@@ -184,7 +184,7 @@ export function formatAccessTimestamp(
   value: string,
   timestampFormat: TimestampFormat = "locale",
 ): string {
-  return formatDetailedTimestamp(value, timestampFormat, false) || value;
+  return formatDateTimeTimestamp(value, timestampFormat) || value;
 }
 
 export function resolveConnectionServerVersionMismatch(
