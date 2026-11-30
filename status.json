@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.14-nightly.20261130.5492",
+  "upstreamTag": "v0.1.14-nightly.20261130.5508",
   "conflicts": [
     "apps/server/src/provider/antigravityAuthSupport.test.ts",
     "apps/server/src/provider/antigravityAuthSupport.ts",
@@ -10,11 +10,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261130.1796040774683",
   "releasedVersion": "0.1.14-nightly.20261130.1796040774683",
   "baseCommit": "2540e862ab6bb89339e90fb4547d141786b289d7",
-  "sequence": 1796050658169,
+  "sequence": 1796074658448,
   "conflictStage": "personal",
   "conflictIdentity": "ddb470f065f880cac5c0675031870ec13f1befebabc17e061db340fda1ddc470",
   "inputs": {
-    "upstreamTag": "v0.1.14-nightly.20261130.5492",
+    "upstreamTag": "v0.1.14-nightly.20261130.5508",
     "pullRequests": [],
     "resolutions": "18cc4ac30176dd91967ef7e8a4fa357400081a970da529062b7ca62c3c2c25bd"
   },
