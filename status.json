@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.14-nightly.20261203.5637",
+  "upstreamTag": "v0.1.14-nightly.20261203.5651",
   "conflicts": [
     "apps/mobile/src/features/devices/DeviceStreamWebView.tsx",
     "apps/server/src/provider/antigravityAuthSupport.test.ts",
@@ -14,16 +14,18 @@
     "apps/web/src/components/device/DeviceStreamView.tsx",
     "apps/web/src/components/pullRequest/PullRequestSummaryTab.tsx",
     "apps/web/src/components/settings/ConnectionsSettings.logic.ts",
+    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
+    "apps/web/src/components/sidebar/useUpdateEverything.ts",
     "packages/client-runtime/src/operations/commands.ts"
   ],
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261130.1796040774683",
   "releasedVersion": "0.1.14-nightly.20261130.1796040774683",
   "baseCommit": "2540e862ab6bb89339e90fb4547d141786b289d7",
-  "sequence": 1796263874932,
+  "sequence": 1796287552971,
   "conflictStage": "personal",
-  "conflictIdentity": "db7400777a261979f8b10f4312636287d13dba69cf52c05badca7c5f0c7ce967",
+  "conflictIdentity": "0a332f9fc150281d6ac1278e1f5ae0afc2854e301af3a939ee83654421eee67b",
   "inputs": {
-    "upstreamTag": "v0.1.14-nightly.20261203.5637",
+    "upstreamTag": "v0.1.14-nightly.20261203.5651",
     "pullRequests": [],
     "resolutions": "18cc4ac30176dd91967ef7e8a4fa357400081a970da529062b7ca62c3c2c25bd"
   },
