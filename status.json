@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.14-nightly.20261203.5664",
+  "upstreamTag": "v0.1.14-nightly.20261203.5677",
   "conflicts": [
     "apps/mobile/src/features/devices/DeviceStreamWebView.tsx",
     "apps/server/src/provider/antigravityAuthSupport.test.ts",
@@ -21,11 +21,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261130.1796040774683",
   "releasedVersion": "0.1.14-nightly.20261130.1796040774683",
   "baseCommit": "2540e862ab6bb89339e90fb4547d141786b289d7",
-  "sequence": 1796310099544,
+  "sequence": 1796333798778,
   "conflictStage": "personal",
   "conflictIdentity": "0a332f9fc150281d6ac1278e1f5ae0afc2854e301af3a939ee83654421eee67b",
   "inputs": {
-    "upstreamTag": "v0.1.14-nightly.20261203.5664",
+    "upstreamTag": "v0.1.14-nightly.20261203.5677",
     "pullRequests": [],
     "resolutions": "18cc4ac30176dd91967ef7e8a4fa357400081a970da529062b7ca62c3c2c25bd"
   },
