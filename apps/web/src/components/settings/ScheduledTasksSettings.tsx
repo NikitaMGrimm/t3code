@@ -1656,7 +1656,7 @@ function ScheduledTaskEditorForm({
       schedule.type === "fixed_time" &&
       !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(draft.timeOfDay)
     ) {
-      reportFailure(gt("Invalid time"), gt("Enter a time from 00:00 to 23:59 (HH:MM)."));
+      reportFailure(gt`Invalid time`, gt`Enter a time from 00:00 to 23:59 (HH:MM).`);
       return;
     }
     if (

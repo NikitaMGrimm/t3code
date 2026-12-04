@@ -305,14 +305,17 @@ function SidebarUpdateControl() {
       setIsConfirmingEverything(true);
       // Machines that still cache an older latest version add their rows while the dialog is open.
       setProviderCheck("dialog");
-      // With no app update on offer, a newer build found now adds this app's row too.
+      // Refresh the app's release target before planning server updates. Keep the version
+      // already staged when the app is ready to install.
       const appCheck =
-        bridge && action === "none" && canCheckForUpdate(state)
+        bridge && action !== "install" && canCheckForUpdate(state)
           ? bridge.checkForUpdate()
           : undefined;
-      void Promise.allSettled([appCheck, checkProviderUpdates({ quiet: true })]).then(() =>
-        setProviderCheck(null),
-      );
+      void Promise.allSettled([
+        appCheck,
+        checkProviderUpdates({ quiet: true }),
+        refreshPersonalUpdateStatus(),
+      ]).then(() => setProviderCheck(null));
       return;
     }
 

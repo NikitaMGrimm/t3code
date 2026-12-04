@@ -2,7 +2,7 @@ import * as Schema from "effect/Schema";
 import personalNightly from "../../../personal-nightly.json" with { type: "json" };
 import { compareSemverVersions } from "./semver.ts";
 
-const PERSONAL_RELEASE_REPOSITORY = personalNightly.repository;
+export const PERSONAL_RELEASE_REPOSITORY = personalNightly.repository;
 export const PERSONAL_UPDATE_STATUS_URL = `https://raw.githubusercontent.com/${PERSONAL_RELEASE_REPOSITORY}/personal-update-status/status.json`;
 const Commit = Schema.String.check(Schema.isPattern(/^[0-9a-f]{40}$/));
 const Digest = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
