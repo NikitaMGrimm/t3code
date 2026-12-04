@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "phase": "building",
+  "phase": "ready",
   "upstreamTag": "v0.1.14-nightly.20261204.5719",
   "conflicts": [],
   "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47418936862",
-  "releasedVersion": "0.1.14-nightly.20261130.1796040774683",
+  "releasedVersion": "0.1.14-nightly.20261204.1796416114899",
   "baseCommit": "d579a4d85904bdad02c6c86bac66e5b2ec103f43",
   "sequence": 1796416114899,
   "resolvedTestImports": [],
