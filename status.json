@@ -1,33 +1,19 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.14-nightly.20261204.5719",
-  "conflicts": [
-    "apps/mobile/src/features/devices/DeviceStreamWebView.tsx",
-    "apps/server/src/provider/antigravityAuthSupport.test.ts",
-    "apps/server/src/provider/antigravityAuthSupport.ts",
-    "apps/web/src/components/BranchPicker.tsx",
-    "apps/web/src/components/SlowRpcRequestToastCoordinator.tsx",
-    "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
-    "apps/web/src/components/device/DeviceControlsRail.tsx",
-    "apps/web/src/components/device/DevicePanel.tsx",
-    "apps/web/src/components/device/DeviceStreamView.tsx",
-    "apps/web/src/components/pullRequest/PullRequestSummaryTab.tsx",
-    "apps/web/src/components/settings/ConnectionsSettings.logic.ts",
-    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
-    "apps/web/src/components/sidebar/useUpdateEverything.ts",
-    "packages/client-runtime/src/operations/commands.ts"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261130.1796040774683",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47418936862",
   "releasedVersion": "0.1.14-nightly.20261130.1796040774683",
-  "baseCommit": "2540e862ab6bb89339e90fb4547d141786b289d7",
-  "sequence": 1796403614865,
-  "conflictStage": "personal",
-  "conflictIdentity": "9cf4cd6e5b0af8729a1adcb0873c030025207e15ddd31e557d21b84fca25850b",
+  "baseCommit": "d579a4d85904bdad02c6c86bac66e5b2ec103f43",
+  "sequence": 1796416114899,
+  "resolvedTestImports": [],
+  "candidateCommit": "bc83fa798b3ede0e08083dfe366168e18b4e9f62",
+  "candidateVersion": "0.1.14-nightly.20261204.1796416114899",
   "inputs": {
     "upstreamTag": "v0.1.14-nightly.20261204.5719",
     "pullRequests": [],
-    "resolutions": "18cc4ac30176dd91967ef7e8a4fa357400081a970da529062b7ca62c3c2c25bd"
+    "resolutions": "0df73b3862d478d0934cabd1b4056edee940d3775a41ca1489932496e949e942"
   },
   "pullRequests": []
 }
