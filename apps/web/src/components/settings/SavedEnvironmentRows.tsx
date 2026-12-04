@@ -26,7 +26,7 @@ import {
   type ConnectionCatalogEntry,
 } from "@t3tools/client-runtime/connection";
 import * as Option from "effect/Option";
-import { msg, T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -96,7 +96,7 @@ export function savedBackendStatus(
   readonly tone: "muted" | "error";
 } {
   if (!environment.entry.enabled && environment.connection.phase !== "unsupported")
-    return { text: resolve(msg("Off", { $context: "environment switched off" })), tone: "muted" };
+    return { text: resolve(msg({ context: "environment switched off" })`Off`), tone: "muted" };
   const { connection } = environment;
   const error = connectionErrorText(connection, resolve);
   switch (connection.phase) {
@@ -109,9 +109,7 @@ export function savedBackendStatus(
         return { text: error ?? resolve(msg("Waiting for approval")), tone: "muted" };
       }
       return {
-        text: error
-          ? resolve(msg("Reconnecting: {error}", { error }))
-          : resolve(msg("Reconnecting")),
+        text: error ? resolve(msg`Reconnecting: ${{ error }}`) : resolve(msg("Reconnecting")),
         tone: "error",
       };
     case "unsupported":
@@ -119,7 +117,7 @@ export function savedBackendStatus(
     case "error":
       return {
         text: error
-          ? resolve(msg("Connection failed: {error}", { error }))
+          ? resolve(msg`Connection failed: ${{ error }}`)
           : resolve(msg("Connection failed")),
         tone: "error",
       };
@@ -141,17 +139,15 @@ function useCopyMcpUrl() {
     onCopy: ({ url }) => {
       toastManager.add({
         type: "success",
-        title: gt("MCP URL copied"),
-        description: gt("Add it to an agent, e.g. claude mcp add --transport http t3 {url}", {
-          url,
-        }),
+        title: gt`MCP URL copied`,
+        description: gt`Add it to an agent, e.g. claude mcp add --transport http t3 ${{ url }}`,
       });
     },
     onError: (error) => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not copy MCP URL"),
+          title: gt`Could not copy MCP URL`,
           description: error.message,
         }),
       );
@@ -190,7 +186,7 @@ export function SavedBackendListRow({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not copy trace ID"),
+          title: gt`Could not copy trace ID`,
           description: error.message,
         }),
       );
@@ -252,7 +248,7 @@ export function SavedBackendListRow({
   const subtitleText = [
     environmentTransportLabel(environment, connectedTarget, messages),
     // The headline below names the failure in full.
-    diagnosis ? null : resumingServerUpdate ? gt("Restarting") : status.text,
+    diagnosis ? null : resumingServerUpdate ? gt`Restarting` : status.text,
     enabled && versionMismatch ? serverVersion : null,
   ]
     .filter((value): value is string => value !== null)
@@ -270,13 +266,10 @@ export function SavedBackendListRow({
         connectionStatusText(environment.connection, messages))
       : enabled
         ? connectionStatusText(environment.connection, messages)
-        : gt("Switched off")
+        : gt`Switched off`
   }${
     versionMismatch
-      ? `\n${gt("Update available: {serverVersion} → {clientVersion}", {
-          serverVersion: versionMismatch.serverVersion,
-          clientVersion: versionMismatch.clientVersion,
-        })}`
+      ? `\n${gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}`}`
       : ""
   }`;
 
@@ -321,10 +314,14 @@ export function SavedBackendListRow({
             className="inline-flex shrink-0 items-center gap-0.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {routeCount === 1
-              ? gt("Routes")
-              : gt("{count, plural, one {{count} route} other {{count} routes}}", {
-                  count: routeCount,
-                })}
+              ? gt`Routes`
+              : gt`${plural(
+                  { count: routeCount },
+                  {
+                    one: part`${{ count: routeCount }} route`,
+                    other: part`${{ count: routeCount }} routes`,
+                  },
+                )}`}
             <ChevronRightIcon
               aria-hidden
               className={cn(
@@ -408,27 +405,25 @@ export function SavedBackendListRow({
       serverUpdateState.status !== "running" ? (
         <OutdatedServerUpdateAction
           environmentId={environmentId}
-          serverLabel={gt("{label} server", {
-            label: environment.label,
-            $context: "names a T3 server inside sentences such as {serverLabel} updated",
-          })}
+          serverLabel={gt({
+            context: "names a T3 server inside sentences such as {serverLabel} updated",
+          })`${{ label: environment.label }} server`}
           fromVersion={lastDescriptor?.serverVersion}
           targetVersion={APP_VERSION}
-          label={serverUpdateState.status === "failed" ? gt("Retry update") : gt("Update")}
+          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
         />
       ) : null}
       {showUpdateAction ? (
         <ServerUpdateAction
           environmentId={environmentId}
-          serverLabel={gt("{label} server", {
-            label: environment.label,
-            $context: "names a T3 server inside sentences such as {serverLabel} updated",
-          })}
+          serverLabel={gt({
+            context: "names a T3 server inside sentences such as {serverLabel} updated",
+          })`${{ label: environment.label }} server`}
           selfUpdate={resolveServerSelfUpdateCapability(environment.serverConfig)}
           installation={environment.serverConfig?.environment.capabilities.serverInstallation}
           desktopAppUpdate={supportsDesktopAppUpdate(environment.serverConfig)}
           targetVersion={versionMismatch.clientVersion}
-          label={serverUpdateState.status === "failed" ? gt("Retry update") : gt("Update")}
+          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
           appearance="icon"
         />
       ) : null}
@@ -440,13 +435,13 @@ export function SavedBackendListRow({
             disabled={isRemoving || blocked}
             aria-label={
               enabled
-                ? gt("Switch off {label}", { label: environment.label })
-                : gt("Switch on {label}", { label: environment.label })
+                ? gt`Switch off ${{ label: environment.label }}`
+                : gt`Switch on ${{ label: environment.label }}`
             }
             onCheckedChange={(checked) => onSetEnabled(environmentId, checked)}
           />
         }
-        label={blocked ? gt("Client not supported") : enabled ? gt("Switch off") : gt("Switch on")}
+        label={blocked ? gt`Client not supported` : enabled ? gt`Switch off` : gt`Switch on`}
       />
       <Menu>
         <MenuTrigger
@@ -456,7 +451,7 @@ export function SavedBackendListRow({
               variant="ghost-muted"
               size="icon-xs"
               disabled={isRemoving}
-              aria-label={gt("More actions for {label}", { label: environment.label })}
+              aria-label={gt`More actions for ${{ label: environment.label }}`}
             />
           }
         >
@@ -475,7 +470,7 @@ export function SavedBackendListRow({
           )}
           <MenuItem onClick={() => setRoutesOpen((open) => !open)}>
             <RouteIcon />
-            {routesOpen ? gt("Hide routes") : gt("Routes")}
+            {routesOpen ? gt`Hide routes` : gt`Routes`}
           </MenuItem>
           {mcpUrl ? (
             <MenuItem onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
@@ -489,7 +484,7 @@ export function SavedBackendListRow({
           ) : null}
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => onRemove(environment)}>
-            {isRemoving ? gt("Removing…") : gt("Remove from this device…")}
+            {isRemoving ? gt`Removing…` : gt`Remove from this device…`}
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -524,21 +519,14 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
       {...setting("mcp-url")}
       description={
         tunnelReachability?.status === "reachable"
-          ? gt("Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: {url}", {
-              url: mcpUrl,
-            })
+          ? gt`Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
           : tunnelReachability?.status === "unreachable"
-            ? gt(
-                "T3 Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: {url}",
-                { url: mcpUrl },
-              )
+            ? gt`T3 Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ${{ url: mcpUrl }}`
             : tunnelAvailable
-              ? gt("Give this URL to a hosted agent, such as ChatGPT: {url}", { url: mcpUrl })
+              ? gt`Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
               : loopback
-                ? gt("Give this URL to an agent running on this machine: {url}", { url: mcpUrl })
-                : gt("Give this URL to an agent that can reach this environment: {url}", {
-                    url: mcpUrl,
-                  })
+                ? gt`Give this URL to an agent running on this machine: ${{ url: mcpUrl }}`
+                : gt`Give this URL to an agent that can reach this environment: ${{ url: mcpUrl }}`
       }
       control={
         <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
@@ -565,7 +553,7 @@ function CloudLinkSwitch({
   const gt = useGT();
   const control = (
     <Switch
-      aria-label={ariaLabel ?? gt("Enable T3 Connect")}
+      aria-label={ariaLabel ?? gt`Enable T3 Connect`}
       checked={checked}
       disabled={disabled}
       {...(onCheckedChange ? { onCheckedChange } : {})}
@@ -680,7 +668,7 @@ function ConfiguredCloudLinkRow({
 
   const disabledReason = canManageRelay
     ? null
-    : gt("Your session does not have permission to manage T3 Connect access.");
+    : gt`Your session does not have permission to manage T3 Connect access.`;
   const isBusy = isUpdating || isUpdatingPreference;
   const switchDisabled =
     !canManageRelay ||
@@ -688,9 +676,7 @@ function ConfiguredCloudLinkRow({
     cloudLinkState.data === null ||
     cloudLinkState.isPending ||
     isBusy;
-  const configureReason = gt(
-    "This connection needs the relay configuration permission to configure T3 Connect.",
-  );
+  const configureReason = gt`This connection needs the relay configuration permission to configure T3 Connect.`;
   const tunnelNeedsConfigure = needsRelayConfiguration({
     managedTunnel: !managedTunnelActive,
     publish: publishAgentActivity,
@@ -709,10 +695,16 @@ function ConfiguredCloudLinkRow({
     </Button>
   );
   const refreshLinkState = useEffectEvent(cloudLinkState.refresh);
+  // The onboarding dialog keeps this atom mounted from app start, so its revalidate-on-mount never
+  // fires for this row. Refresh on open, but leave a read that is still running to answer.
+  const refreshOnOpen = useEffectEvent(() => {
+    if (!cloudLinkState.isPending) cloudLinkState.refresh();
+  });
   // The server rechecks reachability when the tunnel's 30 s readiness poll changes.
   // Poll while mounted, so a failed read does not stop later ones.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- 30 s interval that refreshes the cloud link reachability while mounted
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- refreshes the cloud link state on open and every 30 s while mounted
   useEffect(() => {
+    refreshOnOpen();
     const interval = window.setInterval(() => refreshLinkState(), 30_000);
     return () => window.clearInterval(interval);
   }, []);
@@ -722,7 +714,7 @@ function ConfiguredCloudLinkRow({
       formatConnectReachable(reachability)
     ) : reachability?.status === "unreachable" ? (
       <span className="block text-destructive">
-        {[reachability.reason, reachability.hint, gt("Fix: {fix}", { fix: reachability.fix })]
+        {[reachability.reason, reachability.hint, gt`Fix: ${{ fix: reachability.fix }}`]
           .filter(Boolean)
           .join(" ")}{" "}
         <a
@@ -744,15 +736,15 @@ function ConfiguredCloudLinkRow({
       toastManager.add({
         type: "success",
         title: enabled
-          ? gt("T3 Connect linked")
+          ? gt`T3 Connect linked`
           : publishAgentActivity
-            ? gt("T3 Connect tunnel disabled")
-            : gt("T3 Connect unlinked"),
+            ? gt`T3 Connect tunnel disabled`
+            : gt`T3 Connect unlinked`,
         description: enabled
-          ? gt("This environment is available through T3 Connect.")
+          ? gt`This environment is available through T3 Connect.`
           : publishAgentActivity
-            ? gt("The managed tunnel was removed. Agent activity publishing stays on.")
-            : gt("This environment is no longer available through T3 Connect."),
+            ? gt`The managed tunnel was removed. Agent activity publishing stays on.`
+            : gt`This environment is no longer available through T3 Connect.`,
       });
     }
     setIsUpdating(false);
@@ -765,10 +757,10 @@ function ConfiguredCloudLinkRow({
     if (ok) {
       toastManager.add({
         type: "success",
-        title: enabled ? gt("Agent activity enabled") : gt("Agent activity disabled"),
+        title: enabled ? gt`Agent activity enabled` : gt`Agent activity disabled`,
         description: enabled
-          ? gt("This environment publishes agent activity to your mobile clients.")
-          : gt("This environment will stop publishing agent activity."),
+          ? gt`This environment publishes agent activity to your mobile clients.`
+          : gt`This environment will stop publishing agent activity.`,
       });
     }
     setIsUpdatingPreference(false);
@@ -784,14 +776,10 @@ function ConfiguredCloudLinkRow({
     if (ok) {
       toastManager.add({
         type: "success",
-        title: enabled ? gt("Webhooks held while offline") : gt("Webhooks no longer held"),
+        title: enabled ? gt`Webhooks held while offline` : gt`Webhooks no longer held`,
         description: enabled
-          ? gt(
-              "T3 Connect keeps webhook requests for up to 24 hours while this environment is offline.",
-            )
-          : gt(
-              "Requests to an offline environment now fail. Anything already held is still delivered.",
-            ),
+          ? gt`T3 Connect keeps webhook requests for up to 24 hours while this environment is offline.`
+          : gt`Requests to an offline environment now fail. Anything already held is still delivered.`,
       });
     }
     setIsUpdatingPreference(false);
@@ -806,26 +794,18 @@ function ConfiguredCloudLinkRow({
             connectDenial !== undefined && !managedTunnelActive
               ? connectDenial
               : signedOut
-                ? gt(
-                    "Sign in to make this environment available to your other devices through T3 Connect.",
-                  )
+                ? gt`Sign in to make this environment available to your other devices through T3 Connect.`
                 : linkRevoked
-                  ? gt("This environment was removed from T3 Connect. Turn it on to link it again.")
+                  ? gt`This environment was removed from T3 Connect. Turn it on to link it again.`
                   : managedTunnelActive
                     ? reachability?.status === "unreachable"
-                      ? gt("T3 Connect is on, but other devices cannot reach this environment.")
+                      ? gt`T3 Connect is on, but other devices cannot reach this environment.`
                       : reachability?.status === "reachable"
-                        ? gt(
-                            "This environment is available to your other devices through T3 Connect.",
-                          )
-                        : gt("T3 Connect is on. Reachability has not been checked yet.")
+                        ? gt`This environment is available to your other devices through T3 Connect.`
+                        : gt`T3 Connect is on. Reachability has not been checked yet.`
                     : managedTunnelOutOfSync
-                      ? gt(
-                          "T3 Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn T3 Connect on to repair it.",
-                        )
-                      : gt(
-                          "Make this environment available to your other devices through T3 Connect.",
-                        )
+                      ? gt`T3 Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn T3 Connect on to repair it.`
+                      : gt`Make this environment available to your other devices through T3 Connect.`
           }
           status={operationError ?? cloudLinkState.error ?? reachabilityStatus}
           managed={managedTunnelActive ? undefined : connectDenial}
@@ -849,14 +829,12 @@ function ConfiguredCloudLinkRow({
       ) : linkRevoked ? (
         <SettingsRow
           title={setting("t3-connect").title}
-          description={gt(
-            "This environment was removed from T3 Connect. Run `t3 connect link` on the host to link it again.",
-          )}
+          description={gt`This environment was removed from T3 Connect. Run \`t3 connect link\` on the host to link it again.`}
         />
       ) : (
         <SettingsRow
           title={setting("t3-connect").title}
-          description={gt("Run `t3 connect link` on the host, then restart T3 Code there.")}
+          description={gt`Run \`t3 connect link\` on the host, then restart T3 Code there.`}
         />
       )}
       {signedOut && showSwitch ? null : (
@@ -864,8 +842,8 @@ function ConfiguredCloudLinkRow({
           title={setting("publish-agent-activity").title}
           description={
             signedOut
-              ? gt("Sign in to send activity to mobile notifications and Live Activities.")
-              : gt("Send activity to mobile notifications and Live Activities without T3 Connect.")
+              ? gt`Sign in to send activity to mobile notifications and Live Activities.`
+              : gt`Send activity to mobile notifications and Live Activities without T3 Connect.`
           }
           managed={connectDenial}
           control={
@@ -873,7 +851,7 @@ function ConfiguredCloudLinkRow({
               signInButton
             ) : (
               <CloudLinkSwitch
-                ariaLabel={gt("Publish agent activity to mobile clients")}
+                ariaLabel={gt`Publish agent activity to mobile clients`}
                 checked={publishAgentActivity}
                 disabled={switchDisabled || publishNeedsConfigure}
                 disabledReason={disabledReason ?? (publishNeedsConfigure ? configureReason : null)}
@@ -886,13 +864,11 @@ function ConfiguredCloudLinkRow({
       {managedTunnelActive && !signedOut ? (
         <SettingsRow
           title={setting("hold-webhooks-while-offline").title}
-          description={gt(
-            "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.",
-          )}
+          description={gt`Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.`}
           managed={connectDenial}
           control={
             <CloudLinkSwitch
-              ariaLabel={gt("Hold webhook requests while this environment is offline")}
+              ariaLabel={gt`Hold webhook requests while this environment is offline`}
               checked={holdWebhooksWhileOffline}
               disabled={switchDisabled}
               disabledReason={disabledReason}
@@ -904,19 +880,17 @@ function ConfiguredCloudLinkRow({
       {managedTunnelActive && connectDeviceApproval ? (
         <SettingsRow
           title={setting("connect-device-approval").title}
-          description={gt(
-            "Devices that sign in to your T3 Connect account wait until someone already connected here approves them.",
-          )}
+          description={gt`Devices that sign in to your T3 Connect account wait until someone already connected here approves them.`}
           managed={connectDenial}
           control={
             <CloudLinkSwitch
-              ariaLabel={gt("Require approval for new T3 Connect devices")}
+              ariaLabel={gt`Require approval for new T3 Connect devices`}
               checked={connectDeviceApproval.required}
               disabled={!connectDeviceApproval.canManage}
               disabledReason={
                 connectDeviceApproval.canManage
                   ? null
-                  : gt("Your session does not have permission to manage access.")
+                  : gt`Your session does not have permission to manage access.`
               }
               onCheckedChange={(enabled) =>
                 updateEnvironmentSettings({ requireConnectDeviceApproval: enabled })
@@ -951,10 +925,8 @@ export function CloudLinkRow({
   if (!canReadRelay) {
     return (
       <SettingsRow
-        title={gt("T3 Connect")}
-        description={gt(
-          "To edit these settings, pair this connection with both View relay and Manage relay permissions.",
-        )}
+        title={gt`T3 Connect`}
+        description={gt`To edit these settings, pair this connection with both View relay and Manage relay permissions.`}
       />
     );
   }
@@ -980,10 +952,8 @@ function EmptyRemoteEnvironments({ cloudEnabled = true }: { readonly cloudEnable
         </EmptyTitle>
         <EmptyDescription>
           {cloudEnabled
-            ? gt(
-                "Click “Add environment” to pair another environment, or connect one from T3 Connect.",
-              )
-            : gt("Click “Add environment” to pair another environment.")}
+            ? gt`Click “Add environment” to pair another environment, or connect one from T3 Connect.`
+            : gt`Click “Add environment” to pair another environment.`}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

@@ -2,6 +2,10 @@ import { msg, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionErrorText } from "@t3tools/client-runtime/connection";
 import { PROVIDER_DISPLAY_NAMES } from "@t3tools/contracts";
+import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@t3tools/shared/cliRelease";
+import { PERSONAL_RELEASE_REPOSITORY } from "@t3tools/shared/personalUpdate";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Atom } from "effect/reactivity";
 
 import { APP_VERSION } from "~/branding";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
@@ -9,6 +13,7 @@ import { isElectron } from "~/env";
 import { usePersonalUpdateStatus } from "~/hooks/usePersonalUpdateStatus";
 import { useEnvironments } from "~/state/environments";
 import { environmentIdsKey } from "~/state/environmentAtomList";
+import { npmReleaseAtom } from "~/state/npmRelease";
 import { environmentUpdateStatesAtom, serverEnvironment } from "~/state/server";
 import { environmentSessionStatesAtom } from "~/state/session";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -26,6 +31,7 @@ import {
   describeUpdateEverything,
   isPublishedPersonalServerUpdateTarget,
   resolvePersonalUpdateTargetVersion,
+  resolveFleetTargetVersion,
   runUpdateEverything,
   type SkippedMachine,
   type UpdateRunMachine,
@@ -55,17 +61,19 @@ export function isHostedByThisApp(
 
 export type ReportLocalUpdateError = (title: string, description: string) => void;
 
-/**
- * Personal server updates wait for the fork's release feed. Providers update before servers,
- * and this app restarts last; save the summary across that restart. `channelSwitch` makes the
- * run move the fleet to that release's track instead of updating it.
- */
+const noRegistryLookupAtom = Atom.make(AsyncResult.initial<null>());
+const usesPersonalReleaseFeed =
+  import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY.toLowerCase() ===
+  PERSONAL_RELEASE_REPOSITORY.toLowerCase();
+
+/** Providers update before servers, and the app restarts last. Opening the confirmation lets
+ * registry-backed builds check for a newer release on the app's track. */
 export function useUpdateEverything(
   localUpdateVersion: string | null,
   channelSwitch?: ChannelSwitchRelease,
+  lookUpNewest = false,
 ) {
   const { status } = usePersonalUpdateStatus();
-  const targetVersion = resolvePersonalUpdateTargetVersion(localUpdateVersion, APP_VERSION, status);
   const { environments } = useEnvironments();
   const resolve = useMessages();
   const environmentIds = environmentIdsKey(environments.map(({ environmentId }) => environmentId));
@@ -82,7 +90,22 @@ export function useUpdateEverything(
     canMaintain: canUpdateServer(sessionStates[index]!),
     updateState: updateStates[index]!,
   }));
-  // A track switch's target came from npm already.
+  // Servers follow the registry only when this app updates in the same run, so they never move
+  // ahead of it. Preview builds have no registry track. A managed fleet can install from an update
+  // mirror that trails the registry, so it keeps the version this app found.
+  const registry = useAtomValue(
+    lookUpNewest &&
+      !usesPersonalReleaseFeed &&
+      localUpdateVersion !== null &&
+      cliReleaseChannelOf(APP_VERSION) !== "preview" &&
+      machines.every((machine) => machine.serverConfig?.managedPolicy === undefined)
+      ? npmReleaseAtom(desktopUpdateChannelOf(APP_VERSION))
+      : noRegistryLookupAtom,
+  );
+  const targetVersion = resolveFleetTargetVersion(
+    resolvePersonalUpdateTargetVersion(localUpdateVersion, APP_VERSION, status),
+    AsyncResult.isSuccess(registry) ? (registry.value?.version ?? null) : null,
+  );
   const { targets: behindServers, skipped: unreachable } = channelSwitch
     ? collectChannelSwitchTargets(machines, channelSwitch, resolve)
     : collectServerUpdateTargets(machines, targetVersion, resolve);
@@ -99,9 +122,7 @@ export function useUpdateEverything(
         environmentId: server.environmentId,
         label: server.serverLabel,
         reason: resolve(
-          msg("t3@{version} is not published in the personal release feed yet", {
-            version: server.targetVersion,
-          }),
+          msg`t3@${{ version: server.targetVersion }} is not published in the personal release feed yet`,
         ),
       })),
   ];
