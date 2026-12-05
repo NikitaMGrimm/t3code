@@ -1,31 +1,19 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.14-nightly.20261205.5772",
-  "conflicts": [
-    "apps/server/src/cloud/selfUpdate.test.ts",
-    "apps/server/src/device/DeviceService.test.ts",
-    "apps/server/src/environment/ServerEnvironment.test.ts",
-    "apps/server/src/preview/ServerBrowser.test.ts",
-    "apps/server/src/provider/antigravityAuthSupport.test.ts",
-    "apps/server/src/serverSettings.test.ts",
-    "apps/server/src/serverSettings.ts",
-    "apps/web/src/components/chat/ComposerPermissionsSection.browser.test.tsx",
-    "apps/web/src/components/settings/ProviderSettingsForm.test.ts",
-    "apps/web/src/components/sidebar/updateEverything.logic.test.ts",
-    "packages/client-runtime/src/state/server.test.ts",
-    "packages/ssh/src/tunnel.test.ts"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.14-nightly.20261205.1796459625936",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47564791395",
   "releasedVersion": "0.1.14-nightly.20261205.1796459625936",
-  "baseCommit": "715b0b00c7f615dd434edc9b38fab3b0ca2ddca7",
-  "sequence": 1796482926086,
-  "conflictStage": "personal",
-  "conflictIdentity": "885e2859a4f21b266d1c89020f19c23fed5a4bea0193dc9f3b647f005874d06a",
+  "baseCommit": "92a01e60d8901cffadb8291dcbe47b40dd091b8f",
+  "sequence": 1796502019669,
+  "resolvedTestImports": [],
+  "candidateCommit": "4b5fdb98ee079375f91abf095e4e38f12f0861c0",
+  "candidateVersion": "0.1.14-nightly.20261205.1796502019669",
   "inputs": {
     "upstreamTag": "v0.1.14-nightly.20261205.5772",
     "pullRequests": [],
-    "resolutions": "0df73b3862d478d0934cabd1b4056edee940d3775a41ca1489932496e949e942"
+    "resolutions": "9ca468b9f36c8dde40f8d2a9fdac97f492e707078f8d632dddd7b4a39df272eb"
   },
   "pullRequests": []
 }
