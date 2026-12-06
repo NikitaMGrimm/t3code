@@ -1,0 +1,46 @@
+name: Personal nightly main preview
+
+on:
+  schedule:
+    - cron: "23 7,15,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'NikitaMGrimm/t3code' && github.ref == 'refs/heads/personal-nightly'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the personal branch commit
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init --quiet source
+          git -C source remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -C source fetch --no-tags origin "$SOURCE_COMMIT"
+          git -C source checkout --quiet --detach FETCH_HEAD
+      - uses: voidzero-dev/setup-vp@v1
+        with:
+          working-directory: source
+          node-version-file: package.json
+          run-install: false
+      - name: Replay against upstream main
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/main-preview.json"
+          python3 -I scripts/personal-nightly.py preview-main | tee "$report"
+          jq -r '"- Upstream main: `\(.mainCommit)`", "- Personal branch: `\(.baseCommit)`",
+            "- Update status snapshot: `\(.statusCommit)`", "- Result: \(.phase)",
+            (if .phase == "conflict" then "- Conflict stage: \(.conflictStage)" else empty end),
+            ((.waiting.paths // .conflicts)[] | "  - \(. | @json)")' "$report" >> "$GITHUB_STEP_SUMMARY"
+          if jq -e '.phase == "conflict"' "$report" >/dev/null; then
+            echo '::error::Personal nightly assembly conflicts with upstream main. See the run summary for the paths.'
+            exit 1
+          fi

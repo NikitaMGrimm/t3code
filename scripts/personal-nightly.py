@@ -73,14 +73,16 @@ def write_state(repo, name, state):
         git("worktree", "remove", str(checkout), cwd=repo)
 
 
-def read_state(repo, name):
-    fetched = git("fetch", "origin", "personal-update-status", cwd=repo, check=False)
-    if fetched.returncode:
-        if git("ls-remote", "origin", "refs/heads/personal-update-status", cwd=repo).stdout.strip():
-            raise RuntimeError("Could not fetch the existing update status branch")
-        return {}
-    files = git("ls-tree", "--name-only", "FETCH_HEAD", "--", name, cwd=repo).stdout.splitlines()
-    return json.loads(git("show", f"FETCH_HEAD:{name}", cwd=repo).stdout) if files else {}
+def read_state(repo, name, ref=None):
+    if ref is None:
+        fetched = git("fetch", "origin", "personal-update-status", cwd=repo, check=False)
+        if fetched.returncode:
+            if git("ls-remote", "origin", "refs/heads/personal-update-status", cwd=repo).stdout.strip():
+                raise RuntimeError("Could not fetch the existing update status branch")
+            return {}
+        ref = "FETCH_HEAD"
+    files = git("ls-tree", "--name-only", ref, "--", name, cwd=repo).stdout.splitlines()
+    return json.loads(git("show", f"{ref}:{name}", cwd=repo).stdout) if files else {}
 
 
 def pull_request_numbers(value, repository):
@@ -958,6 +960,30 @@ def preview_expiry(repo, directory, now):
     return {**result, **assembly}
 
 
+def preview_main(repo, now):
+    """Replay the current personal branch against upstream main without publishing anything."""
+    original = git("rev-parse", "HEAD", cwd=repo).stdout.strip()
+    config = json.loads(git("show", f"{original}:personal-nightly.json", cwd=repo).stdout)
+    remote = f"https://github.com/{config['upstreamRepository']}.git"
+    git("fetch", "--no-tags", remote, "refs/heads/main", cwd=repo)
+    upstream = git("rev-parse", "FETCH_HEAD^{commit}", cwd=repo).stdout.strip()
+    fork = f"https://github.com/{config['repository']}.git"
+    git("fetch", "--no-tags", fork, "refs/heads/personal-update-status", cwd=repo)
+    status_commit = git("rev-parse", "FETCH_HEAD^{commit}", cwd=repo).stdout.strip()
+    selection = read_state(repo, "included-prs.json", status_commit)
+    resolutions = read_state(repo, "resolutions.json", status_commit)
+    pulls, _, _ = selected_pull_requests(
+        repo, config, upstream, selection, int(now * 1000), now, persist=False)
+    fetch_pull_requests(repo, config, pulls)
+    with assembly_checkout(repo, upstream, resolutions) as checkout:
+        result = assemble_into(repo, checkout, "main", upstream, original, config, pulls, resolutions)
+    result.pop("candidate", None)
+    phase = "waiting" if result.get("waiting") else "conflict" if result["conflicts"] else "clear"
+    return {"phase": phase, "baseCommit": original, "mainCommit": upstream,
+            "statusCommit": status_commit, "pullRequests": pulls, "resolutions": resolutions_fingerprint(resolutions),
+            **result}
+
+
 def check(repo, assemble_candidate):
     """The VPS checker's view of the next build, from this checkout of the integration branch.
 
@@ -1231,7 +1257,7 @@ def verify_import_tests(repo, status):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["prepare", "status", "notes", "verify", "reproduce", "record",
-                                            "verify-imports", "check", "preview-expiry"])
+                                            "verify-imports", "check", "preview-expiry", "preview-main"])
     parser.add_argument("--assemble", action="store_true", help="check: also merge the snapshot locally")
     parser.add_argument("--tag")
     parser.add_argument("--run-number", default=os.environ.get("GITHUB_RUN_ID"))
@@ -1256,6 +1282,9 @@ def main():
         return
     if args.command == "check":
         print(json.dumps(check(repo, args.assemble)))
+        return
+    if args.command == "preview-main":
+        print(json.dumps(preview_main(repo, time.time()), indent=2))
         return
     if args.command == "preview-expiry":
         if args.keep is None:

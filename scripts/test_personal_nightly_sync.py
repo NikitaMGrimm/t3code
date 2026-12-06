@@ -86,6 +86,58 @@ class PrSynchronizationTests(unittest.TestCase):
             nightly.main()
         return json.loads((Path(self.temp.name) / "personal-nightly-status.json").read_text()), fetch
 
+    def run_main_preview(self, upstream, pulls, selection):
+        self.remote()
+        nightly.git("push", "origin", f"{upstream}:refs/heads/main", cwd=self.repo)
+        remote = nightly.git("remote", "get-url", "origin", cwd=self.repo).stdout.strip()
+        for name in ("pingdotgg/t3code", "NikitaMGrimm/t3code"):
+            nightly.git("config", "--add", f"url.{remote}.insteadOf", f"https://github.com/{name}.git", cwd=self.repo)
+        nightly.write_state(self.repo, "included-prs.json", selection)
+        head = self.head()
+        remote_refs = nightly.git("ls-remote", "origin", cwd=self.repo).stdout
+        with patch.object(nightly, "discover_included_pull_requests", return_value=pulls) as discover, \
+                patch.object(nightly, "fetch_pull_requests") as fetch:
+            result = nightly.preview_main(self.repo, 101)
+        self.assertEqual(discover.call_args.args[2], upstream)
+        self.assertEqual(result["baseCommit"], head)
+        self.assertEqual(result["mainCommit"], upstream)
+        self.assertEqual(result["statusCommit"], nightly.git(
+            "rev-parse", "origin/personal-update-status", cwd=self.repo).stdout.strip())
+        self.assertEqual(self.head(), head)
+        self.assertEqual(nightly.git("status", "--porcelain", cwd=self.repo).stdout, "")
+        self.assertEqual(nightly.git("ls-remote", "origin", cwd=self.repo).stdout, remote_refs)
+        return result, fetch
+
+    def test_main_preview_replays_the_reviewed_pr_snapshot_without_persisting_changes(self):
+        reviewed = {**self.pull(2, {"reviewed.txt": "reviewed\n"}), "author": "contributor"}
+        newer = {**self.pull(2, {"reviewed.txt": "unreviewed\n"}), "author": "contributor"}
+        upstream = self.unreleased_upstream({"main-only.txt": "upstream\n"})
+        selection = {"numbers": [2], "pins": {"2": {
+            "pinnedAt": 50, "headSha": reviewed["headSha"], "baseSha": reviewed["baseSha"],
+        }}}
+
+        result, fetch = self.run_main_preview(upstream, [newer], selection)
+
+        self.assertEqual(result["phase"], "clear")
+        self.assertEqual(result["conflicts"], [])
+        self.assertEqual(result["pullRequests"], [reviewed])
+        self.assertEqual(fetch.call_args.args[-1][0]["headSha"], reviewed["headSha"])
+        self.assertNotIn("candidate", result)
+        self.assertFalse((self.repo / "reviewed.txt").exists())
+
+    def test_main_preview_reports_a_personal_conflict_before_the_nightly(self):
+        (self.repo / "shared.txt").write_text("personal behavior\n")
+        self.commit("personal change to shared file")
+        upstream = self.unreleased_upstream({"shared.txt": "new main behavior\n"})
+
+        result, _ = self.run_main_preview(upstream, [], {})
+
+        self.assertEqual(result["phase"], "conflict")
+        self.assertEqual(result["conflictStage"], "personal")
+        self.assertEqual(result["conflicts"], ["shared.txt"])
+        self.assertIn("conflictIdentity", result)
+        self.assertEqual((self.repo / "shared.txt").read_text(), "personal behavior\n")
+
     def run_expiry_preview(self, pulls, selection, now):
         self.remote()
         nightly.write_state(self.repo, "included-prs.json", selection)
