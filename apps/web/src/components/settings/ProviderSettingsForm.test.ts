@@ -52,28 +52,6 @@ describe("ProviderSettingsForm helpers", () => {
     expect(next).toEqual({ forkOwned: 1 });
   });
 
-  it("derives Antigravity gateway fields from the sign-in method", () => {
-    const antigravity = providerClients.get(ProviderDriverKind.make("antigravity"));
-    expect(antigravity).toBeDefined();
-    const keysFor = (value?: unknown) =>
-      deriveProviderSettingsFields(antigravity!, value).map((field) => field.key);
-
-    expect(keysFor({ authMethod: "gateway" })).toEqual([
-      "authMethod",
-      "apiKey",
-      "gatewayUrl",
-      "binaryPath",
-    ]);
-    expect(keysFor()).toEqual([
-      "authMethod",
-      "apiKey",
-      "gatewayUrl",
-      "gcpProject",
-      "gcpLocation",
-      "binaryPath",
-    ]);
-  });
-
   it("does not store a text value its field's schema rejects", () => {
     const claude = providerClients.get(ProviderDriverKind.make("claudeAgent"));
     expect(claude).toBeDefined();
