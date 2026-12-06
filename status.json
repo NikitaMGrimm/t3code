@@ -1,21 +1,19 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.15-nightly.20261206.5812",
-  "conflicts": [
-    "apps/web/src/components/BranchToolbar.tsx",
-    "apps/web/src/components/BranchToolbarEnvironmentSelector.tsx"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.15-nightly.20261206.1796545247701",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47664310220",
   "releasedVersion": "0.1.15-nightly.20261206.1796545247701",
-  "baseCommit": "057ee7815eceaa201c21dc53f79bba18ac10b78f",
-  "sequence": 1796552932601,
-  "conflictStage": "personal",
-  "conflictIdentity": "1eead8767fdd3f8936ad42ff9474e8f24f97368a17bf03dbbce50a3d19bae139",
+  "baseCommit": "b07e4097a641f4708da7a50c481bb47731cf29fc",
+  "sequence": 1796569283885,
+  "resolvedTestImports": [],
+  "candidateCommit": "5dd1d1763f1f7bcd5dd8196559239dbafd05bdb6",
+  "candidateVersion": "0.1.15-nightly.20261206.1796569283885",
   "inputs": {
     "upstreamTag": "v0.1.15-nightly.20261206.5812",
     "pullRequests": [],
-    "resolutions": "9ca468b9f36c8dde40f8d2a9fdac97f492e707078f8d632dddd7b4a39df272eb"
+    "resolutions": "c4b97e59281b0c742333e9cab9095c568a3beb4ef08fd8381e9ae588fffdbf90"
   },
   "pullRequests": []
 }
