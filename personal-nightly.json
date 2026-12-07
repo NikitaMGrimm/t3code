@@ -2,7 +2,20 @@
   "repository": "NikitaMGrimm/t3code",
   "branch": "personal-nightly",
   "upstreamRepository": "pingdotgg/t3code",
-  "upstreamTag": "v0.1.15-nightly.20261206.5812",
-  "pullRequests": [],
-  "prBaseline": "f418582c7f85caf191345d4e1181b0cdd9f61b4f"
+  "upstreamTag": "v0.1.15-nightly.20261207.5864",
+  "pullRequests": [
+    {
+      "number": 50012,
+      "title": "fix(web): paste into drafts from the workspace picker",
+      "headSha": "4b83b2cbdab56b6c58adf9a5ba38a24a7a4ef7bb",
+      "baseSha": "28592454d77029a7edee49b07323d962c5605df7",
+      "headRef": "fix/composer-picker-paste",
+      "baseRef": "main",
+      "author": "NikitaMGrimm",
+      "url": "https://github.com/pingdotgg/t3code/pull/50012",
+      "headRepository": "NikitaMGrimm/t3code",
+      "baseRepository": "pingdotgg/t3code"
+    }
+  ],
+  "prBaseline": "edbf1978eeecc3d32161779f4d2c8a357e67f2ae"
 }
