@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "upstreamTag": "v0.1.15-nightly.20261206.5838",
+    "upstreamTag": "v0.1.15-nightly.20261207.5864",
     "pullRequests": [
       {
         "number": 50012,
@@ -10,5 +10,5 @@
     ],
     "resolutions": "d5734dc190cc3343dbdbc3935f30ca571804a661598e8805ce8a0d723deddd5c"
   },
-  "observedAt": 1796612862.4413586
+  "observedAt": 1796656315.810976
 }
