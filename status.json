@@ -1,19 +1,38 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.15-nightly.20261206.5812",
+  "phase": "building",
+  "upstreamTag": "v0.1.15-nightly.20261206.5838",
   "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47664310220",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47740027961",
   "releasedVersion": "0.1.15-nightly.20261206.1796569283885",
-  "baseCommit": "b07e4097a641f4708da7a50c481bb47731cf29fc",
-  "sequence": 1796569283885,
+  "baseCommit": "9bc4a216d6f2352f6b04cf2618264d6470fe0775",
+  "sequence": 1796612778523,
   "resolvedTestImports": [],
-  "candidateCommit": "5dd1d1763f1f7bcd5dd8196559239dbafd05bdb6",
-  "candidateVersion": "0.1.15-nightly.20261206.1796569283885",
+  "candidateCommit": "3223771dabe9343a828e155d1004af35d7141899",
+  "candidateVersion": "0.1.15-nightly.20261206.1796612778523",
   "inputs": {
-    "upstreamTag": "v0.1.15-nightly.20261206.5812",
-    "pullRequests": [],
-    "resolutions": "c4b97e59281b0c742333e9cab9095c568a3beb4ef08fd8381e9ae588fffdbf90"
+    "upstreamTag": "v0.1.15-nightly.20261206.5838",
+    "pullRequests": [
+      {
+        "number": 50012,
+        "headSha": "4b83b2cbdab56b6c58adf9a5ba38a24a7a4ef7bb",
+        "baseRef": "main"
+      }
+    ],
+    "resolutions": "d5734dc190cc3343dbdbc3935f30ca571804a661598e8805ce8a0d723deddd5c"
   },
-  "pullRequests": []
+  "pullRequests": [
+    {
+      "number": 50012,
+      "title": "fix(web): paste into drafts from the workspace picker",
+      "headSha": "4b83b2cbdab56b6c58adf9a5ba38a24a7a4ef7bb",
+      "baseSha": "28592454d77029a7edee49b07323d962c5605df7",
+      "headRef": "fix/composer-picker-paste",
+      "baseRef": "main",
+      "author": "NikitaMGrimm",
+      "url": "https://github.com/pingdotgg/t3code/pull/50012",
+      "headRepository": "NikitaMGrimm/t3code",
+      "baseRepository": "pingdotgg/t3code"
+    }
+  ]
 }
