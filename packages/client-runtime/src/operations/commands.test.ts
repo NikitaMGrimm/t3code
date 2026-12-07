@@ -42,9 +42,8 @@ import {
   type SupervisorConnectionState,
 } from "../connection/model.ts";
 import * as EnvironmentSupervisor from "../connection/supervisor.ts";
-import { isLostTransportCause } from "../rpc/client.ts";
+import { isLostTransportCause, RpcPermissionGuard } from "../rpc/client.ts";
 import * as RpcSession from "../rpc/session.ts";
-import { RpcPermissionGuard } from "../rpc/client.ts";
 import type { WsRpcProtocolClient } from "../rpc/protocol.ts";
 import { v2Now, v2Projection, v2ThreadId } from "../state/orchestrationV2TestFixtures.ts";
 import {
@@ -1279,6 +1278,9 @@ describe("V2 environment commands", () => {
         expect(launches).toHaveLength(2);
         expect(launches[0]?.reuseExistingThread).toBe(true);
         expect(launches[1]?.reuseExistingThread).toBe(true);
-      }).pipe(Effect.provide(layerTestRandom)),
+      }).pipe(
+        Effect.provide(layerTestRandom),
+        Effect.provideService(RpcPermissionGuard, { authorize: () => Effect.void }),
+      ),
   );
 });
