@@ -168,6 +168,13 @@ export interface ComposerPromptEditorHandle {
   focusAt: (cursor: number) => void;
   focusAtEnd: () => void;
   pasteAtCodeBlockEnd: (clipboardData: DataTransfer) => boolean;
+  pasteClipboardEvent: (
+    event: ClipboardEvent,
+    options?: {
+      plainTextOnly: boolean;
+      foldText: (paste: PastedComposerClipboard) => boolean;
+    },
+  ) => boolean;
   readSelectionRange: () => { start: number; end: number };
   captureAttachmentInsertion: () => ComposerAttachmentInsertion | undefined;
   requestCitationComment: (request: ComposerCitationCommentRequest) => void;
@@ -2163,6 +2170,19 @@ function ComposerPromptEditorTiptapInner(
           ).scrollIntoView(),
         );
         return true;
+      },
+      pasteClipboardEvent: (event, options) => {
+        if (!editor?.isEditable || !event.clipboardData) return false;
+        const { view } = editor;
+        const paste = readPastedComposerClipboard(
+          event.clipboardData,
+          options?.plainTextOnly || literalText || isInCode(view),
+        );
+        if (!paste.text) return false;
+        view.focus();
+        if (options?.foldText(paste)) return true;
+        capturedPastes.current.set(event, paste);
+        return view.pasteText(paste.text, event);
       },
       readSelectionRange: () => {
         readSnapshot();
