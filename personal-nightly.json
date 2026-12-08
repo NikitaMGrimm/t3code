@@ -2,7 +2,7 @@
   "repository": "NikitaMGrimm/t3code",
   "branch": "personal-nightly",
   "upstreamRepository": "pingdotgg/t3code",
-  "upstreamTag": "v0.1.15-nightly.20261208.5887",
+  "upstreamTag": "v0.1.16-nightly.20261208.5927",
   "pullRequests": [
     {
       "number": 50012,
@@ -17,5 +17,5 @@
       "baseRepository": "pingdotgg/t3code"
     }
   ],
-  "prBaseline": "093c1ba9f06924a437cf5b1ffc2dd6cd6a4a4933"
+  "prBaseline": "fe30285993f9a4ab6d9f10e0b01660b031050b55"
 }
