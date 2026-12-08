@@ -1,17 +1,18 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.15-nightly.20261208.5887",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/47986293549",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.16-nightly.20261208.5927",
+  "conflicts": [
+    "apps/server/src/preview/ServerBrowser.test.ts"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.15-nightly.20261208.1796703868777",
   "releasedVersion": "0.1.15-nightly.20261208.1796703868777",
-  "baseCommit": "20a17d7a1bed4ba55f18b0954ff5e6027af3afc0",
-  "sequence": 1796703868777,
-  "resolvedTestImports": [],
-  "candidateCommit": "db1c6db98a738eb75a3a43f3323bf2f5402b7a1a",
-  "candidateVersion": "0.1.15-nightly.20261208.1796703868777",
+  "baseCommit": "db1c6db98a738eb75a3a43f3323bf2f5402b7a1a",
+  "sequence": 1796747439866,
+  "conflictStage": "personal",
+  "conflictIdentity": "c928101f025cd41df87cffe5752a9f11d7c643f10396532035203e72ea15b23f",
   "inputs": {
-    "upstreamTag": "v0.1.15-nightly.20261208.5887",
+    "upstreamTag": "v0.1.16-nightly.20261208.5927",
     "pullRequests": [
       {
         "number": 50012,
