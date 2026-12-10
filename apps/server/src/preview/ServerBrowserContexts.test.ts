@@ -233,9 +233,13 @@ describe("ServerBrowserContexts", () => {
     );
     await pool.close();
   });
-  it("routes only a named profile's listed hosts through its proxy and refuses an invalid route", async () => {
+  it("routes only a named profile's listed hosts and domains through its proxy and refuses an invalid route", async () => {
     const routes: Record<string, string> = {
-      "uni.json": JSON.stringify({ hosts: ["campus.example.edu"], socksPort: 1080 }),
+      "uni.json": JSON.stringify({
+        hosts: ["campus.example.edu"],
+        domains: ["uni-heidelberg.de"],
+        socksPort: 1080,
+      }),
       "broken.json": JSON.stringify({ hosts: ["*.example.edu"], socksPort: 1080 }),
     };
     launches.readFile.mockImplementation(async (file: string) => {
@@ -254,8 +258,18 @@ describe("ServerBrowserContexts", () => {
     );
     expect(pacArguments[1]).toBeUndefined();
     const pac = Buffer.from(pacArguments[0]!.split("base64,")[1]!, "base64").toString();
-    expect(pac).toContain('["campus.example.edu"]');
-    expect(pac).toContain('"SOCKS5 127.0.0.1:1080" : "DIRECT"');
+    const findProxy = new Function(`${pac}; return FindProxyForURL;`)() as (
+      url: string,
+      host: string,
+    ) => string;
+    const route = (host: string) => findProxy(`https://${host}/`, host);
+    expect(route("campus.example.edu")).toBe("SOCKS5 127.0.0.1:1080");
+    expect(route("CAMPUS.example.edu.")).toBe("SOCKS5 127.0.0.1:1080");
+    expect(route("other.campus.example.edu")).toBe("DIRECT");
+    expect(route("uni-heidelberg.de")).toBe("SOCKS5 127.0.0.1:1080");
+    expect(route("m365.urz.uni-heidelberg.de")).toBe("SOCKS5 127.0.0.1:1080");
+    expect(route("evil-uni-heidelberg.de")).toBe("DIRECT");
+    expect(route("uni-heidelberg.de.example.com")).toBe("DIRECT");
     await pool.close();
   });
 });
