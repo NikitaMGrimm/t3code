@@ -53,7 +53,7 @@ const makeSite = (credential: {
 }) => {
   const challenges = new Set<string>();
   return {
-    /** What Chrome reports for a `navigator.credentials.get()` on this site. */
+    /** What Chrome 158 reports for a `navigator.credentials.get()` on this site. */
     request: (override: Record<string, unknown> = {}, origin = ORIGIN, ancestors = true) => {
       const challenge = NodeCrypto.randomBytes(32).toString("base64url");
       challenges.add(challenge);
@@ -62,7 +62,9 @@ const makeSite = (credential: {
         challenge,
         timeout: 60_000,
         userVerification: "required",
-        allowCredentials: [{ id: credential.credentialId, type: "public-key" }],
+        allowCredentials: [
+          { id: credential.credentialId, transports: ["hybrid", "internal"], type: "public-key" },
+        ],
         extensions: {
           remoteDesktopClientOverride: { origin, sameOriginWithAncestors: ancestors },
         },
@@ -240,6 +242,22 @@ describe("PasskeyForwarding", () => {
     const next = t.offers[1]!;
     await t.respond(next, t.broker.assert(next, { ...next, origin: "https://evil.example" }));
     expect(t.settled.get(second)).toEqual({ error: "NotAllowedError" });
+
+    // Most sites send a challenge alone. Chrome then names no credential and no timeout, and
+    // the site learns the account from the user handle.
+    const bare = await t.get(
+      t.site.request({ allowCredentials: [], userVerification: "preferred", timeout: undefined }),
+    );
+    const usernameless = t.offers[2]!;
+    expect(usernameless).toMatchObject({
+      allowCredentials: [],
+      userVerification: "preferred",
+      timeoutMs: 120_000,
+    });
+    await t.respond(usernameless, { ...t.broker.assert(usernameless), userHandle: "dXNlci0x" });
+    const credential = t.settled.get(bare)!.credential!;
+    expect(t.site.verifies(credential)).toBe(true);
+    expect(JSON.parse(credential)).toMatchObject({ response: { userHandle: "dXNlci0x" } });
   });
 
   it.each<{
