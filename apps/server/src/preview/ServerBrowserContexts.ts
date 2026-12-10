@@ -9,6 +9,7 @@ import type { Browser, BrowserContext, CDPSession } from "playwright-core";
 
 import type { PreviewBrowserEngine } from "./PreviewBrowser.ts";
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
+import { passkeyRelayArguments, writePasskeyRelayExtension } from "./ServerBrowserPasskeyRelay.ts";
 import { profileEngine } from "./ServerBrowserProfileEngine.ts";
 
 // Playwright needs its files on disk. createRequire also resolves it from a Node SEA executable.
@@ -57,6 +58,8 @@ interface Options {
   readonly profilesDir: string;
   /** Holds `<profile id>.json` files that opt a named profile in to full Chrome. */
   readonly profileEnginesDir?: string;
+  /** Where the passkey relay extension is written for full Chrome to load. */
+  readonly passkeyRelayDir?: string;
   readonly executable: (engine: PreviewBrowserEngine) => Promise<string>;
   /**
    * A path that starts `executable`, such as one that moves Chrome out of the server's cgroup.
@@ -141,6 +144,7 @@ export class ServerBrowserContexts {
   private readonly options: Options;
   private readonly contexts = new Map<string, Promise<BrowserContext>>();
   private readonly clearing = new Map<string, Promise<void>>();
+  private readonly passkeyRelays = new WeakSet<BrowserContext>();
   private browser: Promise<Browser> | undefined;
   private closing: Promise<void> | undefined;
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -272,17 +276,30 @@ export class ServerBrowserContexts {
     await NodeFSP.mkdir(directory, { recursive: true });
     // An unreadable or invalid engine file stops the launch rather than choosing an engine for it.
     const engine = await this.profileEngine(profileId);
-    const { executable, ...options } = await this.launchOptions(engine);
+    const { executable, args, ignoreDefaultArgs, ...options } = await this.launchOptions(engine);
+    const relayDir = engine === "chrome" ? this.options.passkeyRelayDir : undefined;
+    if (relayDir !== undefined) await writePasskeyRelayExtension(relayDir);
     const { chromium } = loadPlaywright();
     const context = await this.launch(executable, (executablePath) =>
       chromium.launchPersistentContext(directory, {
         ...options,
         ...contextOptions,
+        args: relayDir === undefined ? args : [...args, ...passkeyRelayArguments(relayDir)],
+        ignoreDefaultArgs:
+          relayDir === undefined
+            ? ignoreDefaultArgs
+            : [...ignoreDefaultArgs, "--disable-extensions"],
         executablePath,
       }),
     );
     stubWorkerBadges(context);
+    if (relayDir !== undefined) this.passkeyRelays.add(context);
     return context;
+  }
+
+  /** Whether this context's browser loaded the passkey relay extension. */
+  hasPasskeyRelay(context: BrowserContext) {
+    return this.passkeyRelays.has(context);
   }
 
   private profileDirectory(profileId: string) {

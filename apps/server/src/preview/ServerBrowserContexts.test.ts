@@ -14,6 +14,7 @@ const launches = vi.hoisted(() => ({
   mkdir: vi.fn().mockResolvedValue(undefined),
   rm: vi.fn().mockResolvedValue(undefined),
   readFile: vi.fn<(path: string) => Promise<string>>(),
+  writeFile: vi.fn().mockResolvedValue(undefined),
 }));
 vi.spyOn(chromium, "launch").mockImplementation(launches.launch);
 vi.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
@@ -21,6 +22,7 @@ vi.mock("node:fs/promises", () => ({
   mkdir: launches.mkdir,
   rm: launches.rm,
   readFile: launches.readFile,
+  writeFile: launches.writeFile,
 }));
 
 const makeContext = () => {
@@ -216,6 +218,7 @@ describe("ServerBrowserContexts", () => {
       ...options(),
       executable,
       profileEnginesDir: "/test/engines",
+      passkeyRelayDir: "/test/relay",
     });
     await pool.contextFor("work/team");
     await pool.contextFor("personal");
@@ -225,10 +228,18 @@ describe("ServerBrowserContexts", () => {
       "/test/chrome-headless-shell",
       "/test/chrome-headless-shell",
     ]);
-    // Every engine keeps the sandbox.
-    for (const call of launches.persistent.mock.calls) {
+    // Every engine keeps the sandbox, and only full Chrome loads the passkey relay extension.
+    const relay = ["--load-extension=/test/relay", "--disable-extensions-except=/test/relay"];
+    for (const [index, call] of launches.persistent.mock.calls.entries()) {
       expect(call[1]).toMatchObject({ chromiumSandbox: true });
+      expect(call[1]?.args?.filter((argument) => relay.includes(argument))).toEqual(
+        index === 0 ? relay : [],
+      );
     }
+    expect(launches.writeFile.mock.calls.map((call) => call[0])).toEqual([
+      NodePath.join("/test/relay", "manifest.json"),
+      NodePath.join("/test/relay", "relay.js"),
+    ]);
     await expect(pool.contextFor("broken")).rejects.toThrow("Invalid browser profile engine");
     expect(launches.persistent).toHaveBeenCalledTimes(3);
     await pool.close();
