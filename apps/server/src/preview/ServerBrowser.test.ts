@@ -98,6 +98,9 @@ vi.mock("./ServerBrowserContexts.ts", () => ({
     async close() {
       for (const context of contexts) await context.close();
     }
+    hasPasskeyRelay() {
+      return false;
+    }
   },
 }));
 
