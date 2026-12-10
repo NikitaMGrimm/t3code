@@ -81,6 +81,7 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
     readonly body?: Stream.Stream<Uint8Array>;
     readonly wait?: Duration.Input;
     readonly unsupported?: boolean;
+    readonly chromeArchive?: Buffer;
   } = {},
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -102,6 +103,18 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
           bytes: archive.byteLength,
           sha256,
         },
+    chromeRelease:
+      options.chromeArchive === undefined
+        ? null
+        : {
+            version: "1.2.3",
+            platform: "fixture",
+            url: "https://storage.googleapis.com/chrome-fixture.zip",
+            bytes: options.chromeArchive.byteLength,
+            sha256: Hex.encode(
+              yield* digest.digest(Digest.sha256, options.chromeArchive).pipe(Effect.orDie),
+            ),
+          },
     ...(options.wait === undefined ? {} : { wait: options.wait }),
   }).pipe(
     Effect.provideService(HostProcess.Platform, hostPlatform),
@@ -113,7 +126,11 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
           requests.push(request.url);
           const response = HttpClientResponse.fromWeb(request, new Response(null));
           return Object.defineProperty(response, "stream", {
-            value: options.body ?? Stream.make(archive.subarray(0, 40), archive.subarray(40)),
+            value:
+              options.body ??
+              (request.url.endsWith("/chrome-fixture.zip") && options.chromeArchive
+                ? Stream.make(options.chromeArchive)
+                : Stream.make(archive.subarray(0, 40), archive.subarray(40))),
           });
         }),
       ),
@@ -196,5 +213,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PreviewBrowser",
         false,
       );
     }),
+  );
+
+  it.effect(
+    "installs full Chrome beside the headless shell, where its AppArmor profile looks",
+    () =>
+      Effect.gen(function* () {
+        const chrome = hostPlatform === "win32" ? "chrome.exe" : "chrome";
+        const { browser, path, baseDir, requests } = yield* makeHarness({
+          chromeArchive: makeZip([
+            { name: "chrome-fixture/", mode: 0o40755 },
+            { name: `chrome-fixture/${chrome}`, data: "#!/bin/sh\n", mode: 0o100755 },
+          ]),
+        });
+
+        // `t3 browser setup` allows the sandbox for /**/tools/chrome/*/*/chrome only.
+        expect(yield* browser.chromeExecutable).toBe(
+          path.join(baseDir, "tools", "chrome", "fixture", "1.2.3", chrome),
+        );
+        expect(yield* browser.installed).toEqual(Option.none());
+        expect(requests).toEqual(["https://storage.googleapis.com/chrome-fixture.zip"]);
+      }),
   );
 });

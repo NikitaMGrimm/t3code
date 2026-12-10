@@ -17,6 +17,7 @@ import {
 } from "@t3tools/client-runtime/preview/server-browser-stream";
 import type {
   EnvironmentId,
+  PreviewPasskeyResult,
   PreviewStreamHostSetup,
   PreviewViewportSetting,
 } from "@t3tools/contracts";
@@ -246,6 +247,9 @@ export function ServerBrowserSurface(props: {
   const [selectMenu, setSelectMenu] = useState<PreviewStreamSelectMenu | null>(null);
   const [uploadingChooser, setUploadingChooser] = useState<PreviewStreamFileChooser | null>(null);
   const fileChooserBusy = fileChooser !== null && uploadingChooser === fileChooser;
+  // Only the Windows desktop app can reach this computer's passkeys.
+  const canAnswerPasskeys =
+    typeof window !== "undefined" && window.desktopBridge?.forwardedPasskeys !== undefined;
   const answerFileChooser = (files: ReadonlyArray<File>) => {
     const chooser = fileChooser;
     if (!chooser || fileChooserBusy) return;
@@ -552,6 +556,30 @@ export function ServerBrowserSurface(props: {
         onPopup: popupOpened,
         onFileChooser: setFileChooser,
         onSelectMenu: setSelectMenu,
+        onPasskeyRequest: (request) => {
+          if (request.environmentId !== environmentId) return;
+          const answer = (result: PreviewPasskeyResult) =>
+            client.send({
+              type: "passkeyResponse",
+              requestId: request.requestId,
+              environmentId: request.environmentId,
+              threadId: request.threadId,
+              tabId: request.tabId,
+              result,
+            });
+          const passkeys = window.desktopBridge?.forwardedPasskeys;
+          const current = controlRef.current;
+          // The server only asks a viewer that armed this; anything else is not answered with a key.
+          if (!passkeys || current?.controller !== "you" || current.passkeys?.armed !== true) {
+            answer({ outcome: "refused", reason: passkeys ? "failed" : "unsupported" });
+            return;
+          }
+          void passkeys
+            .get(request)
+            .then(answer, () => answer({ outcome: "refused", reason: "failed" }));
+        },
+        onPasskeyRequestClosed: (requestId) =>
+          void window.desktopBridge?.forwardedPasskeys?.cancel(requestId).catch(() => undefined),
         onViewport: (viewport) => {
           viewportRef.current = viewport;
           viewportChanged(viewport);
@@ -949,7 +977,7 @@ export function ServerBrowserSurface(props: {
     >
       <div
         className={cn(
-          "visible relative z-20 flex shrink-0 items-center justify-between gap-2 border-border bg-background px-2 py-1",
+          "visible relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-border bg-background px-2 py-1",
           controlPosition === "bottom" ? "order-last border-t" : "border-b",
         )}
       >
@@ -957,16 +985,37 @@ export function ServerBrowserSurface(props: {
           {previewStreamControlLabel(control, resolve)}
         </span>
         {control?.canOperate ? (
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={control.controller === "another-viewer"}
-            onClick={() =>
-              send({ type: control.controller === "you" ? "releaseControl" : "takeControl" })
-            }
-          >
-            {control.controller === "you" ? <T>Release control</T> : <T>Take control</T>}
-          </Button>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+            {control.controller === "you" && control.passkeys && canAnswerPasskeys ? (
+              <Button
+                variant="outline"
+                size="xs"
+                disabled={!control.passkeys.armed && !control.passkeys.exclusive}
+                title={
+                  control.passkeys.armed || control.passkeys.exclusive
+                    ? undefined
+                    : gt`Close this profile's other tabs to use passkeys.`
+                }
+                onClick={() => send({ type: "armPasskeys", armed: !control.passkeys?.armed })}
+              >
+                {control.passkeys.armed ? (
+                  <T>Stop using passkeys from this PC</T>
+                ) : (
+                  <T>Use passkeys from this PC</T>
+                )}
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={control.controller === "another-viewer"}
+              onClick={() =>
+                send({ type: control.controller === "you" ? "releaseControl" : "takeControl" })
+              }
+            >
+              {control.controller === "you" ? <T>Release control</T> : <T>Take control</T>}
+            </Button>
+          </div>
         ) : null}
       </div>
       <div className="relative min-h-0 flex-1">

@@ -218,6 +218,8 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
             case "selectMenu":
             case "selectMenuClosed":
             case "popup":
+            case "passkeyRequest":
+            case "passkeyRequestClosed":
             case "pointer":
             case "probe": {
               const { _tag: type, ...data } = output;

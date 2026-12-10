@@ -14,6 +14,10 @@ import {
   resolveBrowserProfiles,
   type PreviewReportProfilesInput,
   type PreviewReportStatusInput,
+  type PreviewPasskeyRequest,
+  PreviewStreamArmPasskeys,
+  PreviewStreamPasskeyResponse,
+  type PreviewStreamPasskeyState,
   PREVIEW_AUTOMATION_SERVER_OPERATIONS,
   PreviewViewportSetting as PreviewViewportSettingSchema,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
@@ -75,6 +79,7 @@ import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import { getPublicSuffix } from "tldts";
 import type {
   BrowserContext,
   CDPSession,
@@ -96,6 +101,8 @@ import * as ServerBrowserPage from "./ServerBrowserPage.ts";
 import * as PreviewBrowser from "./PreviewBrowser.ts";
 import * as PreviewBrowserHost from "./PreviewBrowserHost.ts";
 import { presentAsChrome, ServerBrowserContexts } from "./ServerBrowserContexts.ts";
+import { connectPasskeyRelay } from "./ServerBrowserPasskeyRelay.ts";
+import { PasskeyForwarding, type PasskeyTab, type PasskeyViewer } from "./ServerBrowserPasskeys.ts";
 import { BrowserControlInterrupted, SessionControl } from "./SessionControl.ts";
 import { installPdfDocumentNavigation, isPdfAssetUrl } from "./PdfDocumentNavigation.ts";
 
@@ -123,6 +130,8 @@ const RECORDING_SCREENCAST = { format: "jpeg", quality: 90, everyNthFrame: 1 } a
 const RECORDING_BINARY_EXPORT_MIN_BYTES = 8 * 1024 * 1024;
 const RECORDING_DOWNLOAD_TIMEOUT_MS = 5_000;
 const decodeViewportSetting = Schema.decodeUnknownSync(PreviewViewportSettingSchema);
+const decodeArmPasskeys = Schema.decodeUnknownOption(PreviewStreamArmPasskeys);
+const decodePasskeyResponse = Schema.decodeUnknownOption(PreviewStreamPasskeyResponse);
 const AGENT_CURSOR_MOVE_MS = 160;
 const AGENT_CURSOR_CLICK_LEAD_MS = 40;
 /** A dialog blocks page script, so a desktop size read gives up after this. */
@@ -334,7 +343,11 @@ export type ServerBrowserViewerOutput =
         readonly defaultValue: string;
         readonly authChallengeId?: string;
       } | null;
+      /** Present only for a tab whose browser can forward passkeys. */
+      readonly passkeys?: PreviewStreamPasskeyState;
     }
+  | ({ readonly _tag: "passkeyRequest" } & PreviewPasskeyRequest)
+  | { readonly _tag: "passkeyRequestClosed"; readonly requestId: string }
   | {
       readonly _tag: "probe";
       readonly x: number;
@@ -785,8 +798,11 @@ const make = Effect.gen(function* () {
   const contexts = new ServerBrowserContexts({
     profilesDir: NodePath.join(config.stateDir, "server-browser", "profiles"),
     profileRoutesDir: NodePath.join(config.stateDir, "server-browser", "profile-routes"),
+    profileEnginesDir: NodePath.join(config.stateDir, "server-browser", "profile-engines"),
+    passkeyRelayDir: NodePath.join(config.stateDir, "server-browser", "passkey-relay"),
     idleBrowserMs: 5 * 60_000,
-    executable: () => runPromise(previewBrowser.executable),
+    executable: (engine) =>
+      runPromise(engine === "chrome" ? previewBrowser.chromeExecutable : previewBrowser.executable),
     chrome: { version: PreviewBrowser.VERSION, platform: host.platform },
     // An agent scope keeps Chrome out of the server's memory protection and OOM score.
     launcher: async (executable) => {
@@ -889,8 +905,126 @@ const make = Effect.gen(function* () {
     else tab.page.off("filechooser", tab.onFileChooser);
   };
 
+  const passkeyTabs = new WeakMap<ServerTab, PasskeyTab>();
+  const passkeyForwardings = new WeakMap<BrowserContext, Promise<PasskeyForwarding>>();
+  // Settled forwardings, for the hooks that cannot wait on one.
+  const passkeyForwarding = new WeakMap<BrowserContext, PasskeyForwarding>();
+
+  const canForwardPasskeys = (tab: ServerTab) =>
+    !tab.desktop && contexts.hasPasskeyRelay(tab.page.context());
+
+  const passkeyExclusive = (tab: ServerTab) => {
+    if (tab.closing) return false;
+    const pages = tab.page.context().pages();
+    return pages.length === 1 && pages[0] === tab.page;
+  };
+
+  const passkeyTab = (tab: ServerTab) => {
+    const existing = passkeyTabs.get(tab);
+    if (existing) return existing;
+    const handle: PasskeyTab = {
+      threadId: tab.threadId,
+      tabId: tab.tabId,
+      controller: () => tab.control.controller,
+      generation: () => tab.control.generation,
+      exclusive: () => passkeyExclusive(tab),
+      // Chrome reports the document's own origin here; the page cannot set it.
+      document: () =>
+        tab.cdp.send("Page.getFrameTree").then(
+          ({ frameTree }) => ({
+            origin: frameTree.frame.securityOrigin,
+            documentId: frameTree.frame.loaderId,
+          }),
+          () => null,
+        ),
+    };
+    passkeyTabs.set(tab, handle);
+    return handle;
+  };
+
+  const passkeyViewer = (viewer: ViewerState): PasskeyViewer => ({
+    id: viewer.id,
+    offer: (request) => viewer.push({ _tag: "passkeyRequest", ...request }),
+    withdraw: (requestId) => viewer.push({ _tag: "passkeyRequestClosed", requestId }),
+  });
+
+  const broadcastPasskeyContext = (context: BrowserContext) => {
+    for (const tab of tabs.values()) if (tab.page.context() === context) broadcastControl(tab);
+  };
+
+  /** Control moved or the browser's pages changed: an arming that no longer holds ends here. */
+  const revalidatePasskeys = (context: BrowserContext) => {
+    void passkeyForwarding.get(context)?.revalidate();
+  };
+
+  const watchedPasskeyContexts = new WeakSet<BrowserContext>();
+  const watchPasskeyContext = (context: BrowserContext) => {
+    if (!contexts.hasPasskeyRelay(context) || watchedPasskeyContexts.has(context)) return;
+    watchedPasskeyContexts.add(context);
+    const changed = () => {
+      revalidatePasskeys(context);
+      // Whether a tab is alone in its browser shows on its viewers' arm control.
+      broadcastPasskeyContext(context);
+    };
+    context.on("page", (page) => {
+      page.on("close", changed);
+      changed();
+    });
+  };
+
+  const startPasskeyForwarding = (context: BrowserContext) => {
+    const existing = passkeyForwardings.get(context);
+    if (existing) return existing;
+    const starting = (async () => {
+      let forwarding: PasskeyForwarding | undefined;
+      const relay = await connectPasskeyRelay(context, (event) => void forwarding?.handle(event));
+      forwarding = new PasskeyForwarding({
+        environmentId,
+        relay,
+        publicSuffix: (domain) => getPublicSuffix(domain, { allowPrivateDomains: true }),
+        now: () => performance.now(),
+        schedule: (run, milliseconds) => {
+          const timer = setTimeout(run, milliseconds);
+          return () => clearTimeout(timer);
+        },
+        newRequestId: () => NodeCrypto.randomUUID(),
+        onChange: () => broadcastPasskeyContext(context),
+      });
+      passkeyForwarding.set(context, forwarding);
+      return forwarding;
+    })();
+    passkeyForwardings.set(context, starting);
+    void starting.catch(() => {
+      if (passkeyForwardings.get(context) === starting) passkeyForwardings.delete(context);
+    });
+    return starting;
+  };
+
+  /** Arming is the viewer's own message; control alone, which can be granted unasked, arms nothing. */
+  const receivePasskeyInput = async (tab: ServerTab, viewer: ViewerState, raw: unknown) => {
+    if (!canForwardPasskeys(tab)) return;
+    const context = tab.page.context();
+    const arm = decodeArmPasskeys(raw);
+    if (Option.isSome(arm)) {
+      if (!arm.value.armed) {
+        await passkeyForwarding.get(context)?.disarm(passkeyTab(tab), viewer.id);
+      } else if (tab.control.controller === viewer.id) {
+        const forwarding = await startPasskeyForwarding(context);
+        await forwarding.arm(passkeyTab(tab), passkeyViewer(viewer));
+      }
+      // Also answers an arm that was refused.
+      broadcastControl(tab);
+      return;
+    }
+    const response = decodePasskeyResponse(raw);
+    if (Option.isSome(response)) {
+      await passkeyForwarding.get(context)?.respond(viewer.id, response.value);
+    }
+  };
+
   const broadcastControl = (tab: ServerTab) => {
     updateFileChooserInterception(tab);
+    const forwardsPasskeys = canForwardPasskeys(tab);
     for (const viewer of tab.viewers)
       viewer.push({
         _tag: "control",
@@ -905,6 +1039,17 @@ const make = Effect.gen(function* () {
                 : "unclaimed",
         generation: tab.control.generation,
         dialog: viewerDialogStatus(tab),
+        ...(forwardsPasskeys
+          ? {
+              passkeys: {
+                armed:
+                  passkeyForwarding
+                    .get(tab.page.context())
+                    ?.isArmedFor(passkeyTab(tab), viewer.id) ?? false,
+                exclusive: passkeyExclusive(tab),
+              },
+            }
+          : {}),
       });
   };
 
@@ -1399,15 +1544,17 @@ const make = Effect.gen(function* () {
       ));
     if (isolatedContext) opened.push(() => context.close());
     if (adopted?.page.isClosed()) throw new Error("The popup closed before it opened.");
+    if (!desktop) watchPasskeyContext(context);
     if (!desktop) await prepareContext(context);
     const page = adopted?.page ?? desktop?.page ?? (await context.newPage());
     if (!desktop) opened.push(() => page.close());
     const cdp = await context.newCDPSession(page);
     page.setDefaultTimeout(NAVIGATION_TIMEOUT_MS);
     page.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
-    const control = new SessionControl(snapshot.automationOwner ?? null, () =>
-      ServerBrowserPage.invalidateRefs(page),
-    );
+    const control = new SessionControl(snapshot.automationOwner ?? null, () => {
+      ServerBrowserPage.invalidateRefs(page);
+      revalidatePasskeys(context);
+    });
     let pendingFileChooserOffer = Promise.resolve();
     const tab: ServerTab = {
       threadId: ThreadId.make(snapshot.threadId),
@@ -1582,7 +1729,10 @@ const make = Effect.gen(function* () {
     });
     // frameNavigated is cross-document only; a select's handle dies with its document.
     cdp.on("Page.frameNavigated", ({ frame }) => {
-      if (!frame.parentId) for (const viewer of tab.viewers) withdrawSelectMenu(viewer);
+      if (frame.parentId) return;
+      for (const viewer of tab.viewers) withdrawSelectMenu(viewer);
+      // Chrome reports no cancel when the document that asked for a passkey is replaced.
+      void passkeyForwarding.get(context)?.navigated(passkeyTab(tab));
     });
     page.on("framenavigated", (frame) => {
       const open = tab.fileChooser;
@@ -3910,6 +4060,8 @@ const make = Effect.gen(function* () {
             "fileChooser",
             "selectMenu",
             "selectMenuClosed",
+            "passkeyRequest",
+            "passkeyRequestClosed",
           ].includes(next._tag)
         ) {
           const dropped = runSyncExit(Queue.clear(output));
@@ -4101,6 +4253,8 @@ const make = Effect.gen(function* () {
               });
               broadcastControl(tab);
               await releasing;
+            } else if (message.type === "armPasskeys" || message.type === "passkeyResponse") {
+              await receivePasskeyInput(tab, viewer, raw);
             } else if (
               message.type === "dialog" &&
               tab.control.controller === viewer.id &&

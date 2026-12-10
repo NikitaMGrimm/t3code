@@ -24856,5 +24856,8 @@
   "ca834f7ebabb9f37": [["label"], ": wykorzystano ", ["used"], "% na ", ["accounts"], " kontach"],
   "39b83a62239554fc": "Zresetuj kierunek pasków limitów użycia do domyślnego",
   "1d28859f957f9a4b": "Wykorzystano",
-  "4817dcff4ca87b3a": ["Do tej pory wykorzystano ", ["elapsed"], "%"]
+  "4817dcff4ca87b3a": ["Do tej pory wykorzystano ", ["elapsed"], "%"],
+  "5a55d29ae48957c1": "Używaj kluczy dostępu z tego komputera",
+  "01845ba7c0b6a7f7": "Przestań używać kluczy dostępu z tego komputera",
+  "b46f95748bc81c25": "Zamknij pozostałe karty tego profilu, aby używać kluczy dostępu."
 }

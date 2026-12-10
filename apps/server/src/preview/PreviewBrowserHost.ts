@@ -16,19 +16,33 @@ export const sandboxDisabled = (env: Readonly<Record<string, string | undefined>
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
-
 /** Match Ubuntu's Chrome profile; unconfined adds nothing beyond userns. */
-export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets T3 Code's headless browser use Chrome's sandbox.
+const apparmorProfile = (name: string, binary: string, browser: string) => ({
+  path: `/etc/apparmor.d/${name}`,
+  content: `# Written by \`t3 browser setup\`: lets T3 Code's ${browser} use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile t3-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile ${name} /**/tools/${binary}/*/*/${binary} flags=(unconfined) {
   userns,
 
-  include if exists <local/t3-chrome-headless-shell>
+  include if exists <local/${name}>
 }
-`;
+`,
+});
+
+const HEADLESS_SHELL_PROFILE = apparmorProfile(
+  "t3-chrome-headless-shell",
+  "chrome-headless-shell",
+  "headless browser",
+);
+export const APPARMOR_PROFILE_PATH = HEADLESS_SHELL_PROFILE.path;
+
+/** AppArmor attaches by path, so each browser T3 installs needs a profile of its own. */
+export const APPARMOR_PROFILES = [
+  { browser: "chrome-headless-shell", ...HEADLESS_SHELL_PROFILE },
+  { browser: "chrome", ...apparmorProfile("t3-chrome", "chrome", "full Chrome browser") },
+] as const;
 
 /** Ubuntu 24.04 and Debian 13 use some t64 library names; choose names available through apt. */
 export const DEBIAN_PACKAGES: ReadonlyArray<ReadonlyArray<string>> = [
@@ -49,6 +63,10 @@ export const DEBIAN_PACKAGES: ReadonlyArray<ReadonlyArray<string>> = [
   ["libgbm1"],
   ["libasound2t64", "libasound2"],
   ["libexpat1"],
+  // Only full Chrome links these.
+  ["libcups2t64", "libcups2"],
+  ["libavahi-common3"],
+  ["libavahi-client3"],
 ];
 
 export class PreviewBrowserSandboxError extends Schema.TaggedError<PreviewBrowserSandboxError>()(

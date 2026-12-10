@@ -22921,5 +22921,8 @@
   "ca834f7ebabb9f37": [["label"], ": ", ["used"], "% used across ", ["accounts"], " accounts"],
   "39b83a62239554fc": "Reset usage limit bar direction to default",
   "1d28859f957f9a4b": "Used",
-  "4817dcff4ca87b3a": [["elapsed"], "% used by now"]
+  "4817dcff4ca87b3a": [["elapsed"], "% used by now"],
+  "5a55d29ae48957c1": "Use passkeys from this PC",
+  "01845ba7c0b6a7f7": "Stop using passkeys from this PC",
+  "b46f95748bc81c25": "Close this profile's other tabs to use passkeys."
 }

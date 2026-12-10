@@ -76,7 +76,36 @@ const mutations = [
   { type: "releaseControl" },
   { type: "dialog", accept: true },
   { type: "viewport", setting: { _tag: "fill" } },
+  { type: "armPasskeys", armed: true },
+  {
+    type: "passkeyResponse",
+    requestId: "request",
+    environmentId: "environment",
+    threadId: "thread",
+    tabId: "tab",
+    result: { outcome: "refused", reason: "declined" },
+  },
 ];
+
+const passkeyRequest = {
+  requestId: "request",
+  environmentId: "environment",
+  threadId: "thread",
+  tabId: "tab",
+  origin: "https://login.example.com",
+  rpId: "example.com",
+  challenge: "AAAA",
+  allowCredentials: [],
+  userVerification: "preferred",
+  timeoutMs: 60_000,
+} as const;
+const passkeyControl = {
+  canOperate: true,
+  controller: "you",
+  generation: 1,
+  dialog: null,
+  passkeys: { armed: true, exclusive: true },
+} as const;
 
 it.effect.each([
   { hasOperateScope: false, interactive: true },
@@ -94,7 +123,12 @@ it.effect.each([
     const delivered = Promise.withResolvers<void>();
     const frame = new Uint8Array([255, 216, 255, 217]);
     const output = yield* Queue.make<ServerBrowser.ServerBrowserViewerOutput>();
-    yield* Queue.offer(output, { _tag: "viewport", width: 1280, height: 800 });
+    yield* Queue.offerAll(output, [
+      { _tag: "viewport", width: 1280, height: 800 },
+      { _tag: "control", ...passkeyControl },
+      { _tag: "passkeyRequest", ...passkeyRequest },
+      { _tag: "passkeyRequestClosed", requestId: "request" },
+    ]);
     yield* Queue.offerAll(output, [
       { _tag: "frame", data: frame, ack: Effect.void },
       { _tag: "frame", data: frame, ack: Effect.void },
@@ -157,7 +191,12 @@ it.effect.each([
     // Input is forked, so a viewer allowed to operate also waits for the last of it.
     if (canOperate) yield* Effect.promise(() => delivered.promise);
     expect(frames).toEqual([frame, frame]);
-    expect(viewports).toEqual([{ type: "viewport", width: 1280, height: 800 }]);
+    expect(viewports).toEqual([
+      { type: "viewport", width: 1280, height: 800 },
+      { type: "control", ...passkeyControl },
+      { type: "passkeyRequest", ...passkeyRequest },
+      { type: "passkeyRequestClosed", requestId: "request" },
+    ]);
     expect(inputs).toEqual(canOperate ? [...mutations, null] : []);
     expect(attachments).toEqual([
       {

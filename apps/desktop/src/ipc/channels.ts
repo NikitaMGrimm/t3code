@@ -147,6 +147,9 @@ export const APPLE_SPEECH_AVAILABLE_CHANNEL = "desktop:apple-speech-available";
 export const APPLE_SPEECH_PREPARE_CHANNEL = "desktop:apple-speech-prepare";
 export const APPLE_SPEECH_TRANSCRIBE_CHANNEL = "desktop:apple-speech-transcribe";
 
+export const FORWARDED_PASSKEY_GET_CHANNEL = "desktop:forwarded-passkey-get";
+export const FORWARDED_PASSKEY_CANCEL_CHANNEL = "desktop:forwarded-passkey-cancel";
+
 export const PREVIEW_RECORDING_INPUT_CHANNEL = "desktop:preview-recording-input";
 
 export const PREVIEW_ANNOTATION_VOICE_EVENT_CHANNEL = "desktop:preview-annotation-voice-event";

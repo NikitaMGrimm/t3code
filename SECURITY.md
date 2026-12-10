@@ -68,6 +68,16 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
    origin, the desktop renderer, or with access to preload or IPC.
 9. **Filesystem writes escaping workspace path rules.** Reads are separate:
    `filesystem:read` intentionally covers the whole OS account.
+10. **An environment using a client's authenticator unasked.** Passkey
+    forwarding is the one place an environment asks a client's computer to use
+    a credential: a page in a server browser tab asks for a passkey and the
+    Windows desktop app answers with Windows Hello. The environment's checks
+    protect the page's origin; the client trusts none of them. It is a finding
+    when a request reaches Windows Hello without the desktop's own dialog
+    naming the origin and RP ID, for an RP ID that origin may not use, from a
+    sender other than the app window, or for a tab the viewer has not armed
+    while holding control. A compromised environment that names its own
+    origin truthfully and waits for the person to agree crosses nothing.
 
 ## Intended, not vulnerabilities
 
@@ -141,6 +151,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
 - T3 Connect: [`cloud/CloudLink.ts`](apps/server/src/cloud/CloudLink.ts), [`EnvironmentConnector.ts`](infra/relay/src/environments/EnvironmentConnector.ts)
 - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
+- Forwarded passkeys: [`preview/ServerBrowserPasskeys.ts`](apps/server/src/preview/ServerBrowserPasskeys.ts) on the environment, [`preview/ForwardedPasskeys.ts`](apps/desktop/src/preview/ForwardedPasskeys.ts) on the desktop
 
 ## How to audit and triage
 

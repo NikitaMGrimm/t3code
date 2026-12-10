@@ -156,6 +156,10 @@
       "types": "./src/semver.ts",
       "import": "./src/semver.ts"
     },
+    "./passkeyForwarding": {
+      "types": "./src/passkeyForwarding.ts",
+      "import": "./src/passkeyForwarding.ts"
+    },
     "./Net": {
       "types": "./src/Net.ts",
       "import": "./src/Net.ts"

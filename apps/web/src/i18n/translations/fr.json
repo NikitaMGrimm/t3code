@@ -23328,5 +23328,8 @@
   "ca834f7ebabb9f37": [["label"], " : ", ["used"], " % utilisé sur ", ["accounts"], " comptes"],
   "39b83a62239554fc": "Réinitialiser le sens des barres de limite d’utilisation à la valeur par défaut",
   "1d28859f957f9a4b": "Utilisé",
-  "4817dcff4ca87b3a": [["elapsed"], " % utilisé à ce stade"]
+  "4817dcff4ca87b3a": [["elapsed"], " % utilisé à ce stade"],
+  "5a55d29ae48957c1": "Utiliser les clés d’accès de ce PC",
+  "01845ba7c0b6a7f7": "Ne plus utiliser les clés d’accès de ce PC",
+  "b46f95748bc81c25": "Fermez les autres onglets de ce profil pour utiliser les clés d’accès."
 }

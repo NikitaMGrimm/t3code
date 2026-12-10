@@ -105,7 +105,7 @@ const runSetupAsRoot = (input: {
     ]);
     return {
       output: (yield* TestConsole.logLines).join("\n"),
-      profile: files.get(PreviewBrowserHost.APPARMOR_PROFILE_PATH),
+      profiles: PreviewBrowserHost.APPARMOR_PROFILES.map((profile) => files.get(profile.path)),
       loads: commands.filter((command) => command.startsWith("apparmor_parser")),
       audioPackages: commands
         .find((command) => command.startsWith("apt-get install "))
@@ -122,20 +122,22 @@ const runSetupAsRoot = (input: {
   );
 };
 
-const LOAD = `apparmor_parser -r ${PreviewBrowserHost.APPARMOR_PROFILE_PATH}`;
+const LOADS = PreviewBrowserHost.APPARMOR_PROFILES.map(
+  (profile) => `apparmor_parser -r ${profile.path}`,
+);
 
 it.effect.each([
   {
-    label: "writes and loads a missing profile",
+    label: "writes and loads each missing profile",
     profile: undefined,
-    written: PreviewBrowserHost.APPARMOR_PROFILE,
+    written: PreviewBrowserHost.APPARMOR_PROFILES.map((profile) => profile.content),
     said: "Wrote and loaded",
   },
 ])("t3 browser setup as root $label", (input) =>
   Effect.gen(function* () {
     const result = yield* runSetupAsRoot({ profile: input.profile });
-    expect(result.loads).toEqual([LOAD]);
-    expect(result.profile).toBe(input.written);
+    expect(result.loads).toEqual(LOADS);
+    expect(result.profiles).toEqual(input.written);
     expect(result.output).toContain(input.said);
     expect(result.output).toContain("This host is ready for T3's browser.");
   }),

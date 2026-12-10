@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off - Hands a real file on disk to a real desktop browser; a fake timer holds a profile removal open.
 import * as NodeEvents from "node:events";
+import * as NodePath from "node:path";
 
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { chromium, type Browser, type BrowserContext, type BrowserType } from "playwright-core";
@@ -12,7 +13,8 @@ const launches = vi.hoisted(() => ({
   persistent: vi.fn<BrowserType["launchPersistentContext"]>(),
   mkdir: vi.fn().mockResolvedValue(undefined),
   rm: vi.fn().mockResolvedValue(undefined),
-  readFile: vi.fn(),
+  readFile: vi.fn<(path: string) => Promise<string>>(),
+  writeFile: vi.fn().mockResolvedValue(undefined),
 }));
 vi.spyOn(chromium, "launch").mockImplementation(launches.launch);
 vi.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
@@ -20,6 +22,7 @@ vi.mock("node:fs/promises", () => ({
   mkdir: launches.mkdir,
   rm: launches.rm,
   readFile: launches.readFile,
+  writeFile: launches.writeFile,
 }));
 
 const makeContext = () => {
@@ -82,6 +85,7 @@ beforeEach(() => {
   launches.mkdir.mockClear();
   launches.rm.mockClear();
   launches.readFile.mockReset();
+  launches.readFile.mockRejectedValue(Object.assign(new Error("missing"), { code: "ENOENT" }));
 });
 
 describe("ServerBrowserContexts", () => {
@@ -239,6 +243,45 @@ describe("ServerBrowserContexts", () => {
     expect(launches.persistent).toHaveBeenCalledOnce();
   });
 
+  it("launches full Chrome only for a named profile whose engine file asks for it", async () => {
+    launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
+    launches.readFile.mockImplementation(async (path) => {
+      if (path === NodePath.join("/test/engines", "work%2Fteam.json")) return '{"engine":"chrome"}';
+      if (path === NodePath.join("/test/engines", "broken.json")) return '{"engine":"firefox"}';
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    });
+    const executable = vi.fn(async (engine: string) => `/test/${engine}`);
+    const pool = new ServerBrowserContexts({
+      ...options(),
+      executable,
+      profileEnginesDir: "/test/engines",
+      passkeyRelayDir: "/test/relay",
+    });
+    await pool.contextFor("work/team");
+    await pool.contextFor("personal");
+    await pool.contextFor("default");
+    expect(launches.persistent.mock.calls.map((call) => call[1]?.executablePath)).toEqual([
+      "/test/chrome",
+      "/test/chrome-headless-shell",
+      "/test/chrome-headless-shell",
+    ]);
+    // Every engine keeps the sandbox, and only full Chrome loads the passkey relay extension.
+    const relay = ["--load-extension=/test/relay", "--disable-extensions-except=/test/relay"];
+    for (const [index, call] of launches.persistent.mock.calls.entries()) {
+      expect(call[1]).toMatchObject({ chromiumSandbox: true });
+      expect(call[1]?.args?.filter((argument) => relay.includes(argument))).toEqual(
+        index === 0 ? relay : [],
+      );
+    }
+    expect(launches.writeFile.mock.calls.map((call) => call[0])).toEqual([
+      NodePath.join("/test/relay", "manifest.json"),
+      NodePath.join("/test/relay", "relay.js"),
+    ]);
+    await expect(pool.contextFor("broken")).rejects.toThrow("Invalid browser profile engine");
+    expect(launches.persistent).toHaveBeenCalledTimes(3);
+    await pool.close();
+  });
+
   it.each([undefined, "default"])(
     "never retries a failed %s launch with the sandbox disabled",
     async (profile) => {
@@ -307,6 +350,35 @@ describe("ServerBrowserContexts", () => {
     expect(route("m365.urz.uni-heidelberg.de")).toBe("SOCKS5 127.0.0.1:1080");
     expect(route("evil-uni-heidelberg.de")).toBe("DIRECT");
     expect(route("uni-heidelberg.de.example.com")).toBe("DIRECT");
+    await pool.close();
+  });
+
+  it("gives a named profile with both a route and full Chrome its proxy and the passkey relay", async () => {
+    launches.readFile.mockImplementation(async (file: string) => {
+      if (file === NodePath.join("/test/routes", "uni.json")) {
+        return JSON.stringify({ hosts: ["campus.example.edu"], socksPort: 1080 });
+      }
+      if (file === NodePath.join("/test/engines", "uni.json")) return '{"engine":"chrome"}';
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    });
+    launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
+    const pool = new ServerBrowserContexts({
+      ...options(),
+      executable: vi.fn(async (engine: string) => `/test/${engine}`),
+      profileRoutesDir: "/test/routes",
+      profileEnginesDir: "/test/engines",
+      passkeyRelayDir: "/test/relay",
+    });
+    await pool.contextFor("uni");
+    const launch = launches.persistent.mock.calls[0]?.[1];
+    expect(launch?.executablePath).toBe("/test/chrome");
+    expect(launch?.args).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^--proxy-pac-url=/),
+        "--load-extension=/test/relay",
+        "--disable-extensions-except=/test/relay",
+      ]),
+    );
     await pool.close();
   });
 });

@@ -3,7 +3,10 @@ import { type DeviceHubAccess, withDeviceHubQuery } from "../device/hubAccess.ts
 import {
   PREVIEW_STREAM_HOST_SETUP_CLOSE_CODE,
   PREVIEW_STREAM_UNAVAILABLE_CLOSE_CODE,
+  type PreviewPasskeyRequest,
+  type PreviewPasskeyResult,
   type PreviewStreamHostSetup,
+  type PreviewStreamPasskeyState,
   type PreviewViewportSetting,
 } from "@t3tools/contracts";
 import { mFallback, msg } from "gt-i18n";
@@ -29,6 +32,8 @@ export interface PreviewStreamControl {
     readonly defaultValue: string;
     readonly authChallengeId?: string;
   };
+  /** Present when this tab's browser can forward passkey sign-ins to its controller. */
+  readonly passkeys?: PreviewStreamPasskeyState;
 }
 
 export const previewStreamControlLabel = (
@@ -58,6 +63,32 @@ const isPreviewStreamDialog = (value: unknown): value is PreviewStreamControl["d
     typeof value.defaultValue === "string" &&
     (!("dialogId" in value) || typeof value.dialogId === "string") &&
     (!("authChallengeId" in value) || typeof value.authChallengeId === "string"));
+
+const isPreviewStreamPasskeyState = (value: unknown): value is PreviewStreamPasskeyState =>
+  typeof value === "object" &&
+  value !== null &&
+  "armed" in value &&
+  typeof value.armed === "boolean" &&
+  "exclusive" in value &&
+  typeof value.exclusive === "boolean";
+
+const isString = (value: unknown): value is string => typeof value === "string";
+
+/** Shape only: the computer that holds the passkey checks what the request says. */
+const isPreviewPasskeyRequest = (value: Record<string, unknown>): boolean =>
+  isString(value.requestId) &&
+  isString(value.environmentId) &&
+  isString(value.threadId) &&
+  isString(value.tabId) &&
+  isString(value.origin) &&
+  isString(value.rpId) &&
+  isString(value.challenge) &&
+  Array.isArray(value.allowCredentials) &&
+  value.allowCredentials.every(isString) &&
+  (value.userVerification === "required" ||
+    value.userVerification === "preferred" ||
+    value.userVerification === "discouraged") &&
+  typeof value.timeoutMs === "number";
 
 /** Coordinates are page CSS px. */
 export type PreviewStreamInput =
@@ -109,7 +140,17 @@ export type PreviewStreamInput =
   | { readonly type: "reload"; readonly ignoreCache?: boolean }
   | { readonly type: "stopLoading" }
   | { readonly type: "probe"; readonly x: number; readonly y: number }
-  | { readonly type: "selectMenu"; readonly id: string; readonly index: number };
+  | { readonly type: "selectMenu"; readonly id: string; readonly index: number }
+  /** Lets this tab's passkey sign-ins reach this viewer while it holds control. */
+  | { readonly type: "armPasskeys"; readonly armed: boolean }
+  | {
+      readonly type: "passkeyResponse";
+      readonly requestId: string;
+      readonly environmentId: string;
+      readonly threadId: string;
+      readonly tabId: string;
+      readonly result: PreviewPasskeyResult;
+    };
 
 export interface PreviewStreamDownload {
   readonly fileName: string;
@@ -236,6 +277,10 @@ export interface PreviewStreamEvents {
   readonly onFileChooser?: (chooser: PreviewStreamFileChooser | null) => void;
   /** `null` when the page withdraws the menu or the connection that offered it ends. */
   readonly onSelectMenu?: (menu: PreviewStreamSelectMenu | null) => void;
+  /** A page in this tab asks for a passkey; answer with a `passkeyResponse` input. */
+  readonly onPasskeyRequest?: (request: PreviewPasskeyRequest) => void;
+  /** The request no longer wants an answer, or the connection that offered it ended. */
+  readonly onPasskeyRequestClosed?: (requestId: string) => void;
   readonly onConnectedChange: (connected: boolean) => void;
   /** The upgrade was refused; refresh access and start a new client. */
   readonly onUnauthorized: () => void;
@@ -277,6 +322,7 @@ export function createPreviewStreamClient(
   let control: PreviewStreamControl | null = null;
   let fileChooser: string | null = null;
   let selectMenu: string | null = null;
+  let passkeyRequest: string | null = null;
   // Older servers ignore pause; their latest frame paints on resume so an idle page is not stale.
   let pausedFrame: ArrayBuffer | null = null;
 
@@ -291,6 +337,14 @@ export function createPreviewStreamClient(
     if (selectMenu === null) return;
     selectMenu = null;
     events.onSelectMenu?.(null);
+  };
+
+  // An answer only reaches the server session that asked.
+  const withdrawPasskeyRequest = () => {
+    if (passkeyRequest === null) return;
+    const requestId = passkeyRequest;
+    passkeyRequest = null;
+    events.onPasskeyRequestClosed?.(requestId);
   };
 
   const connect = () => {
@@ -349,6 +403,8 @@ export function createPreviewStreamClient(
         tabId,
         options,
         selectedIndex,
+        passkeys,
+        requestId,
         message: reason,
       } = message as Record<string, unknown>;
       if (type === "hostSetup") {
@@ -380,6 +436,32 @@ export function createPreviewStreamClient(
       ) {
         selectMenu = id;
         events.onSelectMenu?.({ id, options, selectedIndex, x, y, width, height });
+      } else if (type === "passkeyRequest") {
+        const request = message as Record<string, unknown>;
+        // An offer for another tab is not this viewer's to answer.
+        if (
+          !isPreviewPasskeyRequest(request) ||
+          request.threadId !== target.threadId ||
+          request.tabId !== target.tabId
+        ) {
+          return;
+        }
+        withdrawPasskeyRequest();
+        passkeyRequest = request.requestId as string;
+        events.onPasskeyRequest?.({
+          requestId: request.requestId,
+          environmentId: request.environmentId,
+          threadId: request.threadId,
+          tabId: request.tabId,
+          origin: request.origin,
+          rpId: request.rpId,
+          challenge: request.challenge,
+          allowCredentials: request.allowCredentials,
+          userVerification: request.userVerification,
+          timeoutMs: request.timeoutMs,
+        } as PreviewPasskeyRequest);
+      } else if (type === "passkeyRequestClosed" && typeof requestId === "string") {
+        if (passkeyRequest === requestId) withdrawPasskeyRequest();
       } else if (type === "selectMenuClosed" && typeof id === "string") {
         if (selectMenu === id) withdrawSelectMenu();
       } else if (type === "fileChooserClosed" && typeof id === "string") {
@@ -434,6 +516,9 @@ export function createPreviewStreamClient(
           controller,
           generation,
           dialog,
+          ...(isPreviewStreamPasskeyState(passkeys)
+            ? { passkeys: { armed: passkeys.armed, exclusive: passkeys.exclusive } }
+            : {}),
         };
         control = nextControl;
         events.onControl?.(nextControl);
@@ -446,6 +531,7 @@ export function createPreviewStreamClient(
       pausedFrame = null;
       withdrawFileChooser();
       withdrawSelectMenu();
+      withdrawPasskeyRequest();
       if (opened) events.onConnectedChange(false);
       if (stopped) return;
       if (event.code === 4404) {
@@ -503,6 +589,7 @@ export function createPreviewStreamClient(
       pausedFrame = null;
       withdrawFileChooser();
       withdrawSelectMenu();
+      withdrawPasskeyRequest();
       ws?.close();
     },
   };
