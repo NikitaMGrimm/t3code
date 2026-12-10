@@ -175,6 +175,58 @@ describe("preview stream control", () => {
     expect(client.send({ type: "dialog", accept: false })).toBe(false);
     client.stop();
   });
+
+  it("hands over a passkey request for its own tab only, and withdraws it when the offer ends", () => {
+    const onPasskeyRequest = vi.fn();
+    const onPasskeyRequestClosed = vi.fn();
+    const client = createPreviewStreamClient(target, {
+      onFrame: vi.fn(),
+      onControl: vi.fn(),
+      onPasskeyRequest,
+      onPasskeyRequestClosed,
+      onViewport: vi.fn(),
+      onConnectedChange: vi.fn(),
+      onUnauthorized: vi.fn(),
+    });
+    const socket = FakeSocket.current;
+    const request = {
+      requestId: "r1",
+      environmentId: "environment",
+      threadId: "thread",
+      tabId: "tab",
+      origin: "https://example.com",
+      rpId: "example.com",
+      challenge: "AAAA",
+      allowCredentials: [],
+      userVerification: "required",
+      timeoutMs: 60_000,
+    };
+    const offer = (override: object) =>
+      socket.message(JSON.stringify({ type: "passkeyRequest", ...request, ...override }));
+
+    // Arming is refused locally until the server says this viewer holds control.
+    expect(client.send({ type: "armPasskeys", armed: true })).toBe(false);
+    socket.control({
+      ...agent,
+      controller: "you",
+      passkeys: { armed: false, exclusive: true },
+    });
+    expect(client.send({ type: "armPasskeys", armed: true })).toBe(true);
+
+    offer({ tabId: "another-tab" });
+    offer({ rpId: 7 });
+    expect(onPasskeyRequest).not.toHaveBeenCalled();
+    offer({ injected: "dropped" });
+    expect(onPasskeyRequest).toHaveBeenCalledExactlyOnceWith(request);
+
+    socket.message(JSON.stringify({ type: "passkeyRequestClosed", requestId: "other" }));
+    expect(onPasskeyRequestClosed).not.toHaveBeenCalled();
+    offer({ requestId: "r2" });
+    expect(onPasskeyRequestClosed).toHaveBeenCalledExactlyOnceWith("r1");
+    // The connection that carried the offer is the only one that can carry its answer.
+    client.stop();
+    expect(onPasskeyRequestClosed).toHaveBeenLastCalledWith("r2");
+  });
 });
 
 describe("preview stream downloads", () => {

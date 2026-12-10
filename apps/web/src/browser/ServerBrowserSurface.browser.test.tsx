@@ -466,3 +466,96 @@ describe("ServerBrowserSurface frames", () => {
       .toHaveValue("other");
   });
 });
+
+describe("ServerBrowserSurface passkeys", () => {
+  it("offers this PC's passkeys only to a controlling Windows desktop viewer and answers only its own armed tab", async () => {
+    setup();
+    const { screen } = await renderSurface("you");
+    await using _screen = screen;
+    const handlers = mocks.createClient.mock.calls.at(-1)![1];
+    const emitControl = (
+      passkeys: PreviewStreamControl["passkeys"],
+      controller: PreviewStreamControl["controller"] = "you",
+    ) =>
+      act(() =>
+        handlers.onControl?.({
+          canOperate: true,
+          controller,
+          generation: 1,
+          dialog: null,
+          ...(passkeys ? { passkeys } : {}),
+        }),
+      );
+    const request = {
+      requestId: "r1",
+      environmentId: "environment-copy",
+      threadId: "thread-copy",
+      tabId: "tab-copy",
+      origin: "https://login.example.com",
+      rpId: "example.com",
+      challenge: "AAAA",
+      allowCredentials: [],
+      userVerification: "required",
+      timeoutMs: 60_000,
+    } as const;
+    const responses = () => mocks.sent.filter((input) => input.type === "passkeyResponse");
+    const arm = screen.getByRole("button", { name: "Use passkeys from this PC" });
+
+    // A browser, or a desktop app that is not on Windows, has no way to answer.
+    await emitControl({ armed: true, exclusive: true });
+    await expect.element(arm).not.toBeInTheDocument();
+    handlers.onPasskeyRequest?.(request);
+    expect(responses()).toEqual([
+      {
+        type: "passkeyResponse",
+        requestId: "r1",
+        environmentId: "environment-copy",
+        threadId: "thread-copy",
+        tabId: "tab-copy",
+        result: { outcome: "refused", reason: "unsupported" },
+      },
+    ]);
+    mocks.sent.length = 0;
+
+    const declined = { outcome: "refused", reason: "declined" } as const;
+    const get = vi.fn(async () => declined);
+    const cancel = vi.fn(async () => undefined);
+    vi.stubGlobal("desktopBridge", { forwardedPasskeys: { get, cancel } });
+    using _bridge = { [Symbol.dispose]: () => void vi.unstubAllGlobals() };
+
+    // A profile on the headless shell reports no passkey state; a watcher gets no action either.
+    await emitControl(undefined);
+    await expect.element(arm).not.toBeInTheDocument();
+    await emitControl({ armed: false, exclusive: true }, "agent");
+    await expect.element(arm).not.toBeInTheDocument();
+    await emitControl({ armed: false, exclusive: false });
+    await expect.element(arm).toBeDisabled();
+
+    await emitControl({ armed: false, exclusive: true });
+    await userEvent.click(arm);
+    expect(mocks.sent).toEqual([{ type: "armPasskeys", armed: true }]);
+    // Until the server confirms arming, a request never reaches the authenticator.
+    handlers.onPasskeyRequest?.(request);
+    expect(get).not.toHaveBeenCalled();
+    expect(responses().map((response) => response.result)).toEqual([
+      { outcome: "refused", reason: "failed" },
+    ]);
+    mocks.sent.length = 0;
+
+    await emitControl({ armed: true, exclusive: true });
+    handlers.onPasskeyRequest?.({ ...request, environmentId: "another-environment" });
+    expect(get).not.toHaveBeenCalled();
+    expect(mocks.sent).toEqual([]);
+    handlers.onPasskeyRequest?.(request);
+    expect(get).toHaveBeenCalledExactlyOnceWith(request);
+    await vi.waitFor(() =>
+      expect(responses().map((response) => response.result)).toEqual([declined]),
+    );
+    handlers.onPasskeyRequestClosed?.("r1");
+    expect(cancel).toHaveBeenCalledExactlyOnceWith("r1");
+
+    mocks.sent.length = 0;
+    await userEvent.click(screen.getByRole("button", { name: "Stop using passkeys from this PC" }));
+    expect(mocks.sent).toEqual([{ type: "armPasskeys", armed: false }]);
+  });
+});
