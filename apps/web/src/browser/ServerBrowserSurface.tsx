@@ -976,7 +976,7 @@ export function ServerBrowserSurface(props: {
     >
       <div
         className={cn(
-          "visible relative z-20 flex shrink-0 items-center justify-between gap-2 border-border bg-background px-2 py-1",
+          "visible relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-border bg-background px-2 py-1",
           controlPosition === "bottom" ? "order-last border-t" : "border-b",
         )}
       >
@@ -984,7 +984,7 @@ export function ServerBrowserSurface(props: {
           {previewStreamControlLabel(control, resolve)}
         </span>
         {control?.canOperate ? (
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
             {control.controller === "you" && control.passkeys && canAnswerPasskeys ? (
               <Button
                 variant="outline"
