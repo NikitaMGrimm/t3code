@@ -784,6 +784,7 @@ const make = Effect.gen(function* () {
 
   const contexts = new ServerBrowserContexts({
     profilesDir: NodePath.join(config.stateDir, "server-browser", "profiles"),
+    profileRoutesDir: NodePath.join(config.stateDir, "server-browser", "profile-routes"),
     idleBrowserMs: 5 * 60_000,
     executable: () => runPromise(previewBrowser.executable),
     chrome: { version: PreviewBrowser.VERSION, platform: host.platform },

@@ -12,10 +12,15 @@ const launches = vi.hoisted(() => ({
   persistent: vi.fn<BrowserType["launchPersistentContext"]>(),
   mkdir: vi.fn().mockResolvedValue(undefined),
   rm: vi.fn().mockResolvedValue(undefined),
+  readFile: vi.fn(),
 }));
 vi.spyOn(chromium, "launch").mockImplementation(launches.launch);
 vi.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
-vi.mock("node:fs/promises", () => ({ mkdir: launches.mkdir, rm: launches.rm }));
+vi.mock("node:fs/promises", () => ({
+  mkdir: launches.mkdir,
+  rm: launches.rm,
+  readFile: launches.readFile,
+}));
 
 const makeContext = () => {
   const events = new NodeEvents.EventEmitter();
@@ -76,6 +81,7 @@ beforeEach(() => {
   launches.persistent.mockReset();
   launches.mkdir.mockClear();
   launches.rm.mockClear();
+  launches.readFile.mockReset();
 });
 
 describe("ServerBrowserContexts", () => {
@@ -225,6 +231,31 @@ describe("ServerBrowserContexts", () => {
     expect(launches.launch).toHaveBeenLastCalledWith(
       expect.objectContaining({ chromiumSandbox: true }),
     );
+    await pool.close();
+  });
+  it("routes only a named profile's listed hosts through its proxy and refuses an invalid route", async () => {
+    const routes: Record<string, string> = {
+      "uni.json": JSON.stringify({ hosts: ["campus.example.edu"], socksPort: 1080 }),
+      "broken.json": JSON.stringify({ hosts: ["*.example.edu"], socksPort: 1080 }),
+    };
+    launches.readFile.mockImplementation(async (file: string) => {
+      const route = Object.entries(routes).find(([name]) => file.endsWith(name));
+      if (route) return route[1];
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    });
+    launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
+    const pool = new ServerBrowserContexts({ ...options(), profileRoutesDir: "/test/routes" });
+    await pool.contextFor("uni");
+    await pool.contextFor("social");
+    await expect(pool.contextFor("broken")).rejects.toThrow("Invalid browser profile route");
+    expect(launches.persistent).toHaveBeenCalledTimes(2);
+    const pacArguments = launches.persistent.mock.calls.map(([, launch]) =>
+      launch?.args?.find((argument) => argument.startsWith("--proxy-pac-url=")),
+    );
+    expect(pacArguments[1]).toBeUndefined();
+    const pac = Buffer.from(pacArguments[0]!.split("base64,")[1]!, "base64").toString();
+    expect(pac).toContain('["campus.example.edu"]');
+    expect(pac).toContain('"SOCKS5 127.0.0.1:1080" : "DIRECT"');
     await pool.close();
   });
 });

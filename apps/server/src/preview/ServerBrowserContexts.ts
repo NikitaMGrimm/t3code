@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Owns Playwright resources and their idle timer outside the Effect runtime.
-import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
+import { DEFAULT_BROWSER_PROFILE_ID, INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { constVoid } from "effect/Function";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
@@ -8,6 +8,7 @@ import * as NodePath from "node:path";
 import type { Browser, BrowserContext, CDPSession } from "playwright-core";
 
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
+import { profileRouteArgument } from "./ServerBrowserProfileRoute.ts";
 
 // Playwright needs its files on disk. createRequire also resolves it from a Node SEA executable.
 const requirePlaywright = NodeModule.createRequire(import.meta.url);
@@ -53,6 +54,7 @@ const stubWorkerBadges = (client: Browser | BrowserContext) => {
 
 interface Options {
   readonly profilesDir: string;
+  readonly profileRoutesDir?: string;
   readonly executable: () => Promise<string>;
   /**
    * A path that starts `executable`, such as one that moves Chrome out of the server's cgroup.
@@ -266,12 +268,15 @@ export class ServerBrowserContexts {
     }
     const directory = this.profileDirectory(profileId);
     await NodeFSP.mkdir(directory, { recursive: true });
-    const { executable, ...options } = await this.launchOptions();
+    const { executable, args, ...options } = await this.launchOptions();
+    // An unreadable or invalid route stops the launch rather than opening the profile unrouted.
+    const route = await this.profileRoute(profileId);
     const { chromium } = loadPlaywright();
     const context = await this.launch(executable, (executablePath) =>
       chromium.launchPersistentContext(directory, {
         ...options,
         ...contextOptions,
+        args: route === undefined ? args : [...args, route],
         executablePath,
       }),
     );
@@ -285,6 +290,22 @@ export class ServerBrowserContexts {
       this.options.profilesDir,
       profileId === "." || profileId === ".." ? encoded.replaceAll(".", "%2E") : encoded,
     );
+  }
+
+  private async profileRoute(profileId: string) {
+    if (!this.options.profileRoutesDir || profileId === DEFAULT_BROWSER_PROFILE_ID)
+      return undefined;
+    const file = NodePath.join(
+      this.options.profileRoutesDir,
+      `${encodeURIComponent(profileId)}.json`,
+    );
+    const contents = await NodeFSP.readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return undefined;
+      throw error;
+    });
+    return contents === undefined
+      ? undefined
+      : profileRouteArgument(profileId, JSON.parse(contents));
   }
 
   async scratchPage() {
