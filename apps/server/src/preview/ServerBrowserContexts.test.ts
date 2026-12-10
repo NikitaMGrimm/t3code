@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - Hands a real file on disk to a real desktop browser.
 import * as NodeEvents from "node:events";
+import * as NodePath from "node:path";
 
 import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { chromium, type Browser, type BrowserContext, type BrowserType } from "playwright-core";
@@ -12,10 +13,15 @@ const launches = vi.hoisted(() => ({
   persistent: vi.fn<BrowserType["launchPersistentContext"]>(),
   mkdir: vi.fn().mockResolvedValue(undefined),
   rm: vi.fn().mockResolvedValue(undefined),
+  readFile: vi.fn<(path: string) => Promise<string>>(),
 }));
 vi.spyOn(chromium, "launch").mockImplementation(launches.launch);
 vi.spyOn(chromium, "launchPersistentContext").mockImplementation(launches.persistent);
-vi.mock("node:fs/promises", () => ({ mkdir: launches.mkdir, rm: launches.rm }));
+vi.mock("node:fs/promises", () => ({
+  mkdir: launches.mkdir,
+  rm: launches.rm,
+  readFile: launches.readFile,
+}));
 
 const makeContext = () => {
   const events = new NodeEvents.EventEmitter();
@@ -76,6 +82,8 @@ beforeEach(() => {
   launches.persistent.mockReset();
   launches.mkdir.mockClear();
   launches.rm.mockClear();
+  launches.readFile.mockReset();
+  launches.readFile.mockRejectedValue(Object.assign(new Error("missing"), { code: "ENOENT" }));
 });
 
 describe("ServerBrowserContexts", () => {
@@ -193,6 +201,36 @@ describe("ServerBrowserContexts", () => {
       recursive: true,
       force: true,
     });
+    await pool.close();
+  });
+
+  it("launches full Chrome only for a named profile whose engine file asks for it", async () => {
+    launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
+    launches.readFile.mockImplementation(async (path) => {
+      if (path === NodePath.join("/test/engines", "work%2Fteam.json")) return '{"engine":"chrome"}';
+      if (path === NodePath.join("/test/engines", "broken.json")) return '{"engine":"firefox"}';
+      throw Object.assign(new Error("missing"), { code: "ENOENT" });
+    });
+    const executable = vi.fn(async (engine: string) => `/test/${engine}`);
+    const pool = new ServerBrowserContexts({
+      ...options(),
+      executable,
+      profileEnginesDir: "/test/engines",
+    });
+    await pool.contextFor("work/team");
+    await pool.contextFor("personal");
+    await pool.contextFor("default");
+    expect(launches.persistent.mock.calls.map((call) => call[1]?.executablePath)).toEqual([
+      "/test/chrome",
+      "/test/chrome-headless-shell",
+      "/test/chrome-headless-shell",
+    ]);
+    // Every engine keeps the sandbox.
+    for (const call of launches.persistent.mock.calls) {
+      expect(call[1]).toMatchObject({ chromiumSandbox: true });
+    }
+    await expect(pool.contextFor("broken")).rejects.toThrow("Invalid browser profile engine");
+    expect(launches.persistent).toHaveBeenCalledTimes(3);
     await pool.close();
   });
 

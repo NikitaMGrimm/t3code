@@ -53,6 +53,30 @@ const ARCHIVES = {
   },
 } as const;
 
+// Full Chrome for Testing from the same list. It loads extensions, which the headless shell
+// cannot. The macOS archives hold symbolic links, which the installer refuses, so they stay out.
+const CHROME_ARCHIVES = {
+  linux64: {
+    bytes: 208_082_347,
+    sha256: "59e3b43f8b3aaa292238fbdcfb36a93127debd53e212510dcdc2cc8812b4b57e",
+  },
+  "linux-arm64": {
+    bytes: 205_794_810,
+    sha256: "91669b5de79af808d498037dd974e4b09461776a1b5240b3bb656abd17e5d3ab",
+  },
+  win32: {
+    bytes: 196_213_788,
+    sha256: "b994ff42d7b4b6c90bf66e13d7f4653ee4bb88dd5677e08241c2f3f01a61e877",
+  },
+  win64: {
+    bytes: 214_931_627,
+    sha256: "fda73ca9ffc7f02c5c85165cb472152540a76a7cecd8ec11314ea781e4454109",
+  },
+} as const;
+
+/** The headless shell runs every tab by default; a profile can opt in to full Chrome. */
+export type PreviewBrowserEngine = "chrome-headless-shell" | "chrome";
+
 const chromePlatform = (platform: NodeJS.Platform, arch: NodeJS.Architecture) => {
   switch (platform) {
     case "linux":
@@ -76,17 +100,22 @@ export interface PreviewBrowserRelease {
 }
 
 const previewBrowserRelease = (
+  engine: PreviewBrowserEngine,
   platform: NodeJS.Platform,
   arch: NodeJS.Architecture,
 ): PreviewBrowserRelease | null => {
   const chrome = chromePlatform(platform, arch);
-  return chrome === null
+  const archives: Partial<
+    Record<NonNullable<typeof chrome>, { readonly bytes: number; readonly sha256: string }>
+  > = engine === "chrome" ? CHROME_ARCHIVES : ARCHIVES;
+  const archive = chrome === null ? undefined : archives[chrome];
+  return chrome === null || archive === undefined
     ? null
     : {
         version: VERSION,
         platform: chrome,
-        url: `https://storage.googleapis.com/chrome-for-testing-public/${VERSION}/${chrome}/chrome-headless-shell-${chrome}.zip`,
-        ...ARCHIVES[chrome],
+        url: `https://storage.googleapis.com/chrome-for-testing-public/${VERSION}/${chrome}/${engine}-${chrome}.zip`,
+        ...archive,
       };
 };
 
@@ -116,10 +145,12 @@ export class PreviewBrowserInstallingError extends Schema.TaggedError<PreviewBro
 
 export class PreviewBrowserUnsupportedError extends Schema.TaggedError<PreviewBrowserUnsupportedError>()(
   "PreviewBrowserUnsupportedError",
-  { platform: Schema.String, arch: Schema.String },
+  { platform: Schema.String, arch: Schema.String, fullChrome: Schema.optional(Schema.Boolean) },
 ) {
   override get message(): string {
-    return `T3's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
+    return this.fullChrome
+      ? `Full Chrome is not available to T3's browser on ${this.platform}-${this.arch}. Remove the profile's engine setting to use the headless shell.`
+      : `T3's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
   }
 }
 
@@ -132,12 +163,18 @@ export class PreviewBrowser extends Context.Service<
       PreviewBrowserInstallError | PreviewBrowserInstallingError | PreviewBrowserUnsupportedError
     >;
     readonly installed: Effect.Effect<Option.Option<string>>;
+    /** Full Chrome, installed the same way on first use by a profile that opts in to it. */
+    readonly chromeExecutable: Effect.Effect<
+      string,
+      PreviewBrowserInstallError | PreviewBrowserInstallingError | PreviewBrowserUnsupportedError
+    >;
   }
 >()("t3/preview/PreviewBrowser") {}
 
 export interface PreviewBrowserOptions {
   readonly baseDir: string;
   readonly release?: PreviewBrowserRelease | null;
+  readonly chromeRelease?: PreviewBrowserRelease | null;
   /** How long a caller waits on an install in progress. Provider tool calls time out near 60s. */
   readonly wait?: Duration.Input;
 }
@@ -157,7 +194,8 @@ type InstallState =
   | { readonly _tag: "installed"; readonly executable: string }
   | { readonly _tag: "failed"; readonly error: PreviewBrowserInstallError };
 
-export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
+const makeInstaller = Effect.fn("PreviewBrowser.makeInstaller")(function* (
+  engine: PreviewBrowserEngine,
   options: PreviewBrowserOptions,
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -167,17 +205,16 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
   const serviceScope = yield* Effect.scope;
   const platform = yield* HostProcess.Platform;
   const arch = yield* HostProcess.Architecture;
-  const release =
-    options.release === undefined ? previewBrowserRelease(platform, arch) : options.release;
+  const pinned = engine === "chrome" ? options.chromeRelease : options.release;
+  const release = pinned === undefined ? previewBrowserRelease(engine, platform, arch) : pinned;
   const wait = options.wait ?? "45 seconds";
   const installRoot = path.join(
     options.baseDir,
     "tools",
-    "chrome-headless-shell",
+    engine,
     release?.platform ?? `${platform}-${arch}`,
   );
-  const executableName =
-    platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell";
+  const executableName = platform === "win32" ? `${engine}.exe` : engine;
   const gate = yield* Semaphore.make(1);
   let state: InstallState = { _tag: "idle" };
   const progress = { downloadedBytes: 0, unpacking: false };
@@ -251,7 +288,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
       const unsafe = new PreviewBrowserInstallError({
         detail: "The archive contains an unexpected or unsafe entry.",
       });
-      const root = `chrome-headless-shell-${release.platform}/`;
+      const root = `${engine}-${release.platform}/`;
       yield* fs.makeDirectory(destination);
       let foundExecutable = false;
       for (;;) {
@@ -293,7 +330,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
       }
       if (!foundExecutable) {
         return yield* new PreviewBrowserInstallError({
-          detail: "The archive does not contain chrome-headless-shell.",
+          detail: `The archive does not contain ${engine}.`,
         });
       }
     },
@@ -407,7 +444,11 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
 
   const executable = Effect.gen(function* () {
     if (release === null) {
-      return yield* new PreviewBrowserUnsupportedError({ platform, arch });
+      return yield* new PreviewBrowserUnsupportedError({
+        platform,
+        arch,
+        ...(engine === "chrome" ? { fullChrome: true } : {}),
+      });
     }
     const current = yield* join(release);
     switch (current._tag) {
@@ -431,11 +472,19 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
           }),
         );
     }
-  }).pipe(Effect.withSpan("PreviewBrowser.executable"));
+  }).pipe(Effect.withSpan("PreviewBrowser.executable", { attributes: { engine } }));
 
   const installed = release === null ? Effect.succeedNone : installedExecutable(release);
 
-  return PreviewBrowser.of({ executable, installed });
+  return { executable, installed };
+});
+
+export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
+  options: PreviewBrowserOptions,
+) {
+  const shell = yield* makeInstaller("chrome-headless-shell", options);
+  const chrome = yield* makeInstaller("chrome", options);
+  return PreviewBrowser.of({ ...shell, chromeExecutable: chrome.executable });
 });
 
 export const layer = Layer.effect(
