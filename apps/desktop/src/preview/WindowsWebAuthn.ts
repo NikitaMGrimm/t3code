@@ -61,7 +61,7 @@ const MAX_FIELD_BYTES = 64 * 1024;
 
 const wide = (text: string) => Buffer.from(`${text}\0`, "utf16le");
 
-export interface GetAssertionBlock {
+interface GetAssertionBlock {
   readonly image: Buffer;
   /** Offsets into the block of each argument. */
   readonly rpId: number;
@@ -72,7 +72,7 @@ export interface GetAssertionBlock {
 }
 
 /** Lays out every argument of one call in one block that will sit at `base`. */
-export const encodeGetAssertion = (input: WindowsGetAssertionInput, base: bigint) => {
+const encodeGetAssertion = (input: WindowsGetAssertionInput, base: bigint) => {
   const parts: Array<{ readonly offset: number; readonly bytes: Uint8Array }> = [];
   let size = 0;
   const reserve = (bytes: number) => {
@@ -140,7 +140,7 @@ export const encodeGetAssertion = (input: WindowsGetAssertionInput, base: bigint
 };
 
 /** Copies a WEBAUTHN_ASSERTION out of memory Windows owns. */
-export const decodeAssertion = (
+const decodeAssertion = (
   memory: Pick<WindowsWebAuthnMemory, "read">,
   assertion: bigint,
 ): WindowsAssertion | null => {

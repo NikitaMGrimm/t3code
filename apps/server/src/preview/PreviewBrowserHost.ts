@@ -37,7 +37,6 @@ const HEADLESS_SHELL_PROFILE = apparmorProfile(
   "headless browser",
 );
 export const APPARMOR_PROFILE_PATH = HEADLESS_SHELL_PROFILE.path;
-export const APPARMOR_PROFILE = HEADLESS_SHELL_PROFILE.content;
 
 /** AppArmor attaches by path, so each browser T3 installs needs a profile of its own. */
 export const APPARMOR_PROFILES = [
