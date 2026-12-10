@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
+import type { PreviewPasskeyRequest, PreviewPasskeyResult } from "./previewPasskey.ts";
 
 import { SnapShotSource } from "./chatAttachment.ts";
 import { EnvironmentId, PortSchema, TrimmedNonEmptyString } from "./baseSchemas.ts";
@@ -1282,6 +1283,14 @@ export interface DesktopBridge {
     supportedLocales: () => Promise<readonly string[]>;
     prepare: (locale: string) => Promise<DesktopAppleSpeechResult>;
     transcribe: (input: { locale: string; pcm: Uint8Array }) => Promise<DesktopAppleSpeechResult>;
+  };
+  /**
+   * Answers a server browser tab's passkey sign-in with this computer's Windows Hello, after
+   * asking the person in a native dialog. Present on Windows only.
+   */
+  forwardedPasskeys?: {
+    get: (request: PreviewPasskeyRequest) => Promise<PreviewPasskeyResult>;
+    cancel: (requestId: string) => Promise<void>;
   };
 }
 

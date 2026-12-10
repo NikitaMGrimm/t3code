@@ -221,5 +221,10 @@
   "699e785bd8e7ccee": "Copiar dirección de correo",
   "7b82ecc522028dbb": "Copiar imagen",
   "a99041bf11de0677": "Configuración de escritorio",
-  "4188ef53a7b02ef1": "Imágenes"
+  "4188ef53a7b02ef1": "Imágenes",
+  "a3fed1c0eda39170": "Usar llave de acceso",
+  "17b8d312fec6fca0": "¿Iniciar sesión con una llave de acceso de este PC?",
+  "68314f1a8b6a9b34": ["Sitio: ", ["origin"]],
+  "415d79593e9cf9e8": ["Llave de acceso para: ", ["rpId"]],
+  "a8dc6e7ac6da52ef": "Lo solicita una pestaña del navegador que controlas en T3 Code. Continúa solo si has iniciado tú este inicio de sesión."
 }

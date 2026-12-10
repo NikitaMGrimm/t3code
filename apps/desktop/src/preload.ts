@@ -294,6 +294,16 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     transcribe: (input: { locale: string; pcm: Uint8Array }) =>
       ipcRenderer.invoke(IpcChannels.APPLE_SPEECH_TRANSCRIBE_CHANNEL, input),
   },
+  ...(clientPlatform === "win32"
+    ? {
+        forwardedPasskeys: {
+          get: (request: unknown) =>
+            ipcRenderer.invoke(IpcChannels.FORWARDED_PASSKEY_GET_CHANNEL, request),
+          cancel: (requestId: string) =>
+            ipcRenderer.invoke(IpcChannels.FORWARDED_PASSKEY_CANCEL_CHANNEL, requestId),
+        },
+      }
+    : {}),
   openSystemSettings: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.OPEN_SYSTEM_SETTINGS_CHANNEL, pane),
   probeRemoteEditors: () => ipcRenderer.invoke(IpcChannels.PROBE_REMOTE_EDITORS_CHANNEL, undefined),
