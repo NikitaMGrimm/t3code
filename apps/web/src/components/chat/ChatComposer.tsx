@@ -1321,7 +1321,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     null,
   );
   const [isDragOverComposer, setIsDragOverComposer] = useState(false);
-  const [isComposerFooterCompact, setIsComposerFooterCompact] = useState<boolean>(false);
+  const [isComposerFooterCompact, _setIsComposerFooterCompact] = useState<boolean>(false);
   const [isComposerPrimaryActionsCompact, setIsComposerPrimaryActionsCompact] = useState(false);
   const [isComposerModelPickerOpen, setIsComposerModelPickerOpen] = useState(false);
   const isMobileViewport = useMediaQuery("max-sm");
@@ -1514,7 +1514,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (nextPrompt === currentPrompt) return;
     if (nextPrompt === promptRef.current) {
       scheduleComposerFocus();
-      return;
+      return false;
     }
     promptRef.current = nextPrompt;
     setComposerDraftPrompt(composerDraftTarget, nextPrompt);
@@ -2738,7 +2738,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   ) => {
     if (isTypelessVoiceActive()) {
       event?.preventDefault();
-      return;
+      return false;
     }
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
@@ -2901,7 +2901,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
     submitComposerRef.current = submitComposerForDictation;
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the effect event keeps this mounted ref current without re-registering it for each composer render
   }, []);
   useDictationSubmissionShortcut({
     enabled: voiceInputActive && !speechInput.preparing,

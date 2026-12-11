@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- This desktop-only adapter reads the installed Typeless settings file.
+// oxlint-disable effecttsgo/node-builtin-import -- This desktop-only adapter reads the installed Typeless settings file.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as Electron from "electron";
