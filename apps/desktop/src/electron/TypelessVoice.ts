@@ -2,6 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as Electron from "electron";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { loadWindowsForegroundApi, type WindowsForegroundApi } from "./WindowsForeground.ts";
 
@@ -19,7 +20,7 @@ let pressedKeys: readonly number[] | null = null;
 let activeApi: WindowsForegroundApi | null = null;
 
 function readShortcut(): string | null {
-  if (process.platform !== "win32") return null;
+  if (HostProcess.Platform.defaultValue() !== "win32") return null;
 
   try {
     const settingsPath = NodePath.join(
@@ -35,7 +36,9 @@ function readShortcut(): string | null {
       return configured[0];
     }
   } catch {
-    // Older or not-yet-started Typeless installs use the documented default.
+    // The settings file is the installation signal. Without it, the renderer
+    // should hide the control instead of claiming a shortcut will work.
+    return null;
   }
 
   return DEFAULT_SHORTCUT;
@@ -61,10 +64,10 @@ async function sendShortcut(keyUp: boolean): Promise<boolean> {
   if (!api.sendKeyboardInput) return false;
   activeApi = api;
   const keysToRelease = pressedKeys ?? keys;
-  const orderedKeys = keyUp ? [...keysToRelease].reverse() : [...keys];
+  const orderedKeys = keyUp ? [...keysToRelease].toReversed() : [...keys];
   for (const key of orderedKeys) {
     if (!api.sendKeyboardInput(key, keyUp)) {
-      for (const pressedKey of [...keysToRelease].reverse())
+      for (const pressedKey of [...keysToRelease].toReversed())
         api.sendKeyboardInput(pressedKey, true);
       shortcutPressed = false;
       pressedKeys = null;
@@ -93,7 +96,7 @@ export async function cancelTypelessVoice(): Promise<boolean> {
 
 Electron.app.once("will-quit", () => {
   if (!shortcutPressed || !pressedKeys || !activeApi?.sendKeyboardInput) return;
-  for (const key of [...pressedKeys].reverse()) activeApi.sendKeyboardInput(key, true);
+  for (const key of [...pressedKeys].toReversed()) activeApi.sendKeyboardInput(key, true);
   shortcutPressed = false;
   pressedKeys = null;
 });
