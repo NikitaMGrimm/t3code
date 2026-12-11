@@ -1,21 +1,26 @@
 {
   "schema": 1,
-  "phase": "ready",
+  "phase": "building",
   "upstreamTag": "v0.1.16-nightly.20261211.6068",
   "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/48844758898",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/48863815248",
   "releasedVersion": "0.1.16-nightly.20261211.1797012767958",
-  "baseCommit": "74f7c6e89a3f7c88fb73da3793dc44570918e3d9",
-  "sequence": 1797012767958,
+  "baseCommit": "9d84dd672031008072999c404ab8435d8d838d38",
+  "sequence": 1797019105042,
   "resolvedTestImports": [],
-  "candidateCommit": "b7b86a7f616cd244e75bcd59ff72e23b4b48e4f0",
-  "candidateVersion": "0.1.16-nightly.20261211.1797012767958",
+  "candidateCommit": "83078e9cc8dada7f488451e5df53c0bdbba8b0dc",
+  "candidateVersion": "0.1.16-nightly.20261211.1797019105042",
   "inputs": {
     "upstreamTag": "v0.1.16-nightly.20261211.6068",
     "pullRequests": [
       {
         "number": 50012,
         "headSha": "4b83b2cbdab56b6c58adf9a5ba38a24a7a4ef7bb",
+        "baseRef": "main"
+      },
+      {
+        "number": 53780,
+        "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
         "baseRef": "main"
       }
     ],
@@ -31,6 +36,18 @@
       "baseRef": "main",
       "author": "NikitaMGrimm",
       "url": "https://github.com/pingdotgg/t3code/pull/50012",
+      "headRepository": "NikitaMGrimm/t3code",
+      "baseRepository": "pingdotgg/t3code"
+    },
+    {
+      "number": 53780,
+      "title": "fix(server): an agent's popup from a shown browser tab comes forward in the panel",
+      "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
+      "baseSha": "d9cbb055c68d9c6c8463d2807830591fbdbd9730",
+      "headRef": "fix/agent-popup-reveal",
+      "baseRef": "main",
+      "author": "NikitaMGrimm",
+      "url": "https://github.com/pingdotgg/t3code/pull/53780",
       "headRepository": "NikitaMGrimm/t3code",
       "baseRepository": "pingdotgg/t3code"
     }
