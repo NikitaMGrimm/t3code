@@ -21,6 +21,8 @@ export interface WindowsForegroundApi {
     attach: boolean,
   ) => boolean;
   readonly setForegroundWindow: (windowHandle: bigint) => boolean;
+  /** Sends one keyboard input event through user32 on Windows. */
+  readonly sendKeyboardInput?: (virtualKey: number, keyUp: boolean) => boolean;
 }
 
 const WINDOWS_SHELL_HOSTED_WINDOW_CLASSES = new Set(["ApplicationFrameWindow"]);
@@ -65,6 +67,18 @@ function isWindowsShellHostedForegroundWithApi(api: WindowsForegroundApi): boole
 let windowsForegroundApiPromise: Promise<WindowsForegroundApi> | undefined;
 
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+const INPUT_KEYBOARD = 1;
+const KEYEVENTF_KEYUP = 0x0002;
+const WINDOWS_INPUT_SIZE = 40;
+
+/** Build the x64 INPUT layout used by user32.SendInput. */
+export function createKeyboardInput(virtualKey: number, keyUp: boolean): Buffer {
+  const input = Buffer.alloc(WINDOWS_INPUT_SIZE);
+  input.writeUInt32LE(INPUT_KEYBOARD, 0);
+  input.writeUInt16LE(virtualKey, 8);
+  input.writeUInt32LE(keyUp ? KEYEVENTF_KEYUP : 0, 12);
+  return input;
+}
 
 export function loadWindowsForegroundApi(): Promise<WindowsForegroundApi> {
   windowsForegroundApiPromise ??= import("ffi-rs").then(({ DataType, load, open }) => {
@@ -207,6 +221,14 @@ export function loadWindowsForegroundApi(): Promise<WindowsForegroundApi> {
           paramsType: [DataType.BigInt],
           paramsValue: [windowHandle],
         }),
+      sendKeyboardInput: (virtualKey, keyUp) =>
+        load({
+          library: user32,
+          funcName: "SendInput",
+          retType: DataType.U32,
+          paramsType: [DataType.U32, DataType.U8Array, DataType.I32],
+          paramsValue: [1, createKeyboardInput(virtualKey, keyUp), WINDOWS_INPUT_SIZE],
+        }) === 1,
     } satisfies WindowsForegroundApi;
   });
   return windowsForegroundApiPromise;

@@ -1246,6 +1246,12 @@ export interface DesktopBridge {
   checkSystemPermission: (pane: SystemSettingsPane) => Promise<boolean>;
   probeRemoteEditors: () => Promise<readonly EditorId[]>;
   pasteAsText: () => Promise<void>;
+  typelessVoice?: {
+    getState: () => Promise<{ readonly available: boolean; readonly shortcut: string | null }>;
+    start: () => Promise<boolean>;
+    stop: () => Promise<boolean>;
+    cancel: () => Promise<boolean>;
+  };
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;
