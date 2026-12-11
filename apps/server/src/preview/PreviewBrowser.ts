@@ -149,7 +149,7 @@ export class PreviewBrowserUnsupportedError extends Schema.TaggedError<PreviewBr
 ) {
   override get message(): string {
     return this.fullChrome
-      ? `Full Chrome is not available to T3's browser on ${this.platform}-${this.arch}. Remove the profile's engine setting to use the headless shell.`
+      ? `T3's browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no full Chrome for it.`
       : `T3's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
   }
 }
@@ -163,7 +163,7 @@ export class PreviewBrowser extends Context.Service<
       PreviewBrowserInstallError | PreviewBrowserInstallingError | PreviewBrowserUnsupportedError
     >;
     readonly installed: Effect.Effect<Option.Option<string>>;
-    /** Full Chrome, installed the same way on first use by a profile that opts in to it. */
+    /** Full Chrome for browser tabs, installed the same way on first use. */
     readonly chromeExecutable: Effect.Effect<
       string,
       PreviewBrowserInstallError | PreviewBrowserInstallingError | PreviewBrowserUnsupportedError

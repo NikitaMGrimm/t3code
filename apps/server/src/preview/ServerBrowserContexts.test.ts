@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/global-timers -- Hands a real file on disk to a real desktop browser; a fake timer holds a profile removal open.
+// oxlint-disable effecttsgo/global-timers, effecttsgo/node-builtin-import -- Hands a real file on disk to a real desktop browser; a fake timer holds a profile removal open.
 import * as NodeEvents from "node:events";
 import * as NodePath from "node:path";
 
@@ -243,42 +243,20 @@ describe("ServerBrowserContexts", () => {
     expect(launches.persistent).toHaveBeenCalledOnce();
   });
 
-  it("launches full Chrome only for a named profile whose engine file asks for it", async () => {
+  it("gives every persistent profile, the default included, the host GPU and the passkey relay", async () => {
     launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
-    launches.readFile.mockImplementation(async (path) => {
-      if (path === NodePath.join("/test/engines", "work%2Fteam.json")) return '{"engine":"chrome"}';
-      if (path === NodePath.join("/test/engines", "broken.json")) return '{"engine":"firefox"}';
-      throw Object.assign(new Error("missing"), { code: "ENOENT" });
-    });
-    const executable = vi.fn(async (engine: string) => `/test/${engine}`);
-    const pool = new ServerBrowserContexts({
-      ...options(),
-      executable,
-      profileEnginesDir: "/test/engines",
-      passkeyRelayDir: "/test/relay",
-    });
+    const pool = new ServerBrowserContexts({ ...options(), passkeyRelayDir: "/test/relay" });
     await pool.contextFor("work/team");
-    await pool.contextFor("personal");
     await pool.contextFor("default");
-    expect(launches.persistent.mock.calls.map((call) => call[1]?.executablePath)).toEqual([
-      "/test/chrome",
-      "/test/chrome-headless-shell",
-      "/test/chrome-headless-shell",
-    ]);
-    // Every engine keeps the sandbox, and only full Chrome loads the passkey relay extension.
     const relay = ["--load-extension=/test/relay", "--disable-extensions-except=/test/relay"];
-    for (const [index, call] of launches.persistent.mock.calls.entries()) {
-      expect(call[1]).toMatchObject({ chromiumSandbox: true });
-      expect(call[1]?.args?.filter((argument) => relay.includes(argument))).toEqual(
-        index === 0 ? relay : [],
+    for (const [, launch] of launches.persistent.mock.calls) {
+      expect(launch).toMatchObject({ chromiumSandbox: true, executablePath: "/test/chromium" });
+      expect(launch?.args).toEqual(
+        expect.arrayContaining(["--use-gl=angle", "--use-angle=gl-egl", ...relay]),
       );
+      expect(launch?.args).not.toContain("--disable-gpu");
     }
-    expect(launches.writeFile.mock.calls.map((call) => call[0])).toEqual([
-      NodePath.join("/test/relay", "manifest.json"),
-      NodePath.join("/test/relay", "relay.js"),
-    ]);
-    await expect(pool.contextFor("broken")).rejects.toThrow("Invalid browser profile engine");
-    expect(launches.persistent).toHaveBeenCalledTimes(3);
+    expect(launches.persistent).toHaveBeenCalledTimes(2);
     await pool.close();
   });
 
@@ -353,25 +331,21 @@ describe("ServerBrowserContexts", () => {
     await pool.close();
   });
 
-  it("gives a named profile with both a route and full Chrome its proxy and the passkey relay", async () => {
+  it("gives a named profile with a route both its proxy and the passkey relay", async () => {
     launches.readFile.mockImplementation(async (file: string) => {
       if (file === NodePath.join("/test/routes", "uni.json")) {
         return JSON.stringify({ hosts: ["campus.example.edu"], socksPort: 1080 });
       }
-      if (file === NodePath.join("/test/engines", "uni.json")) return '{"engine":"chrome"}';
       throw Object.assign(new Error("missing"), { code: "ENOENT" });
     });
     launches.persistent.mockImplementation(async () => makeContext() as unknown as BrowserContext);
     const pool = new ServerBrowserContexts({
       ...options(),
-      executable: vi.fn(async (engine: string) => `/test/${engine}`),
       profileRoutesDir: "/test/routes",
-      profileEnginesDir: "/test/engines",
       passkeyRelayDir: "/test/relay",
     });
     await pool.contextFor("uni");
     const launch = launches.persistent.mock.calls[0]?.[1];
-    expect(launch?.executablePath).toBe("/test/chrome");
     expect(launch?.args).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/^--proxy-pac-url=/),

@@ -1,9 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Owns Playwright resources and their idle timer outside the Effect runtime.
-import {
-  DEFAULT_BROWSER_PROFILE_ID,
-  INCOGNITO_BROWSER_PROFILE_ID,
-  isBuiltInBrowserProfileId,
-} from "@t3tools/contracts";
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- Owns Playwright resources and their idle timer outside the Effect runtime.
+import { DEFAULT_BROWSER_PROFILE_ID, INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts";
 import { constVoid } from "effect/Function";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
@@ -11,10 +7,8 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import type { Browser, BrowserContext, CDPSession } from "playwright-core";
 
-import type { PreviewBrowserEngine } from "./PreviewBrowser.ts";
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
 import { passkeyRelayArguments, writePasskeyRelayExtension } from "./ServerBrowserPasskeyRelay.ts";
-import { profileEngine } from "./ServerBrowserProfileEngine.ts";
 import { profileRouteArgument } from "./ServerBrowserProfileRoute.ts";
 
 // Playwright needs its files on disk. createRequire also resolves it from a Node SEA executable.
@@ -70,11 +64,10 @@ const readProfileSetting = (directory: string, profileId: string) =>
 interface Options {
   readonly profilesDir: string;
   readonly profileRoutesDir?: string;
-  /** Holds `<profile id>.json` files that opt a named profile in to full Chrome. */
-  readonly profileEnginesDir?: string;
-  /** Where the passkey relay extension is written for full Chrome to load. */
+  /** Where the passkey relay extension is written for each persistent profile to load. */
   readonly passkeyRelayDir?: string;
-  readonly executable: (engine: PreviewBrowserEngine) => Promise<string>;
+  /** Full Chrome: sign-in pages such as Google's refuse the headless shell. */
+  readonly executable: () => Promise<string>;
   /**
    * A path that starts `executable`, such as one that moves Chrome out of the server's cgroup.
    * Released after the whole launch call, since Playwright retries the same path after a glibc race.
@@ -168,8 +161,8 @@ export class ServerBrowserContexts {
     this.options = options;
   }
 
-  private async launchOptions(engine: PreviewBrowserEngine = "chrome-headless-shell") {
-    const executable = await this.options.executable(engine);
+  private async launchOptions() {
+    const executable = await this.options.executable();
     const env = this.options.env ?? process.env;
     // A page's override never reaches its workers, so the browser itself must name Chrome.
     const userAgent = chromeUserAgent(this.options.chrome);
@@ -177,9 +170,10 @@ export class ServerBrowserContexts {
       executable,
       env,
       args: [
-        // Sites read a software (SwiftShader) WebGL renderer as a bot. Full Chrome uses the host
-        // GPU when it can reach one and falls back to software otherwise.
-        ...(engine === "chrome" ? ["--use-gl=angle", "--use-angle=gl-egl"] : ["--disable-gpu"]),
+        // Sites read a software (SwiftShader) WebGL renderer as a bot. Chrome uses the host GPU
+        // when it can reach one and falls back to software otherwise.
+        "--use-gl=angle",
+        "--use-angle=gl-egl",
         "--force-device-scale-factor=2",
         "--disable-blink-features=AutomationControlled",
         ...(userAgent ? [`--user-agent=${userAgent}`] : []),
@@ -293,12 +287,10 @@ export class ServerBrowserContexts {
     }
     const directory = this.profileDirectory(profileId);
     await NodeFSP.mkdir(directory, { recursive: true });
-    // An unreadable or invalid engine file stops the launch rather than choosing an engine for it.
-    const engine = await this.profileEngine(profileId);
     // An unreadable or invalid route stops the launch rather than opening the profile unrouted.
     const route = await this.profileRoute(profileId);
-    const { executable, args, ignoreDefaultArgs, ...options } = await this.launchOptions(engine);
-    const relayDir = engine === "chrome" ? this.options.passkeyRelayDir : undefined;
+    const { executable, args, ignoreDefaultArgs, ...options } = await this.launchOptions();
+    const relayDir = this.options.passkeyRelayDir;
     if (relayDir !== undefined) await writePasskeyRelayExtension(relayDir);
     const { chromium } = loadPlaywright();
     const context = await this.launch(executable, (executablePath) =>
@@ -342,16 +334,6 @@ export class ServerBrowserContexts {
     return contents === undefined
       ? undefined
       : profileRouteArgument(profileId, JSON.parse(contents));
-  }
-
-  private async profileEngine(profileId: string): Promise<PreviewBrowserEngine> {
-    if (!this.options.profileEnginesDir || isBuiltInBrowserProfileId(profileId)) {
-      return "chrome-headless-shell";
-    }
-    const contents = await readProfileSetting(this.options.profileEnginesDir, profileId);
-    return contents === undefined
-      ? "chrome-headless-shell"
-      : profileEngine(profileId, JSON.parse(contents));
   }
 
   async scratchPage() {
