@@ -177,7 +177,9 @@ export class ServerBrowserContexts {
       executable,
       env,
       args: [
-        "--disable-gpu",
+        // Sites read a software (SwiftShader) WebGL renderer as a bot. Full Chrome uses the host
+        // GPU when it can reach one and falls back to software otherwise.
+        ...(engine === "chrome" ? ["--use-gl=angle", "--use-angle=gl-egl"] : ["--disable-gpu"]),
         "--force-device-scale-factor=2",
         "--disable-blink-features=AutomationControlled",
         ...(userAgent ? [`--user-agent=${userAgent}`] : []),
