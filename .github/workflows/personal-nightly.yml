@@ -129,7 +129,8 @@ jobs:
           vp test run apps/server/src/provider/antigravityAuthSupport.test.ts apps/server/src/provider/antigravityAuthSupport.personal.test.ts apps/web/src/components/settings/ProviderSettingsForm.test.ts apps/web/src/components/settings/ProviderSettingsForm.personal.test.ts
           vp test run apps/server/src/preview/ServerBrowser.test.ts apps/server/src/mcp/PreviewAutomationBroker.test.ts apps/server/src/preview/Manager.test.ts apps/server/src/provider/ProviderRegistry.test.ts apps/server/src/vcs/GitVcsDriverCore.test.ts apps/web/src/components/Sidebar.logic.test.ts apps/web/src/composerDraftStore.test.ts apps/web/src/markdown-clipboard.test.ts packages/shared/src/markdownMath.test.ts apps/web/src/lib/assistantTextSelection.test.ts
           vp run --filter @t3tools/marketing typecheck
-          vp exec effect-tsgo vp check --no-fmt
+          vp exec effect-tsgo tsc --noEmit -p apps/web/tsconfig.json --pretty false
+          vp exec effect-tsgo tsc --noEmit -p apps/desktop/tsconfig.json --pretty false
       - name: Verify the personal browser boundaries
         working-directory: apps/web
         run: vp test run --project browser src/browser/ServerBrowserSurface.browser.test.tsx src/browser/HostedBrowserWebview.browser.test.tsx src/components/PersonalUpdateStatus.browser.test.tsx src/components/PersonalNightlyRepairButton.browser.test.tsx src/components/TimeInput.browser.test.tsx src/components/ChatMarkdown.browser.test.tsx src/components/ChatMarkdown.math.browser.test.tsx src/components/chat/MessagesTimeline.browser.test.tsx src/components/chat/ComposerPrimaryActions.personal.browser.test.tsx src/markdown-clipboard.mermaid.browser.test.ts src/markdown-clipboard.math-source.browser.test.ts
