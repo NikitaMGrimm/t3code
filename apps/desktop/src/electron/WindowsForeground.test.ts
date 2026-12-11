@@ -4,7 +4,6 @@ import { vi } from "vite-plus/test";
 import {
   activateWindowsForegroundWithApi,
   createKeyboardInput,
-  isWindowsShellHostedForegroundWithApi,
   type WindowsForegroundApi,
 } from "./WindowsForeground.ts";
 

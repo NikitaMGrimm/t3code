@@ -189,6 +189,7 @@ import {
   ComposerSpeechControls,
   ComposerSpeechNotice,
 } from "./ComposerSpeechButton";
+import { TypelessVoiceButton, useTypelessVoiceControl } from "./TypelessVoiceControl";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand, type ShortcutMatchContext } from "../../keybindings";
 import {
@@ -2300,6 +2301,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
     },
   });
+  const typelessVoice = useTypelessVoiceControl();
+  const cancelTypelessVoice = typelessVoice.cancel;
+  const typelessVoiceOwnerKeyRef = useRef(composerDraftTargetKey);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the external Typeless hotkey when the composer changes owners
+  useEffect(() => {
+    if (typelessVoiceOwnerKeyRef.current === composerDraftTargetKey) return;
+    typelessVoiceOwnerKeyRef.current = composerDraftTargetKey;
+    void cancelTypelessVoice();
+  }, [cancelTypelessVoice, composerDraftTargetKey]);
+  const typelessVoiceAvailable = typelessVoice.state.available;
+  const typelessVoiceActive =
+    typelessVoice.state.phase === "starting" ||
+    typelessVoice.state.phase === "recording" ||
+    typelessVoice.state.phase === "stopping";
+  const isTypelessVoiceActive = useEffectEvent(() => typelessVoiceActive);
   const { blocksSubmission: voiceInputActive, submitAfterDictation } = speechInput;
   // Another question in the same card may still be recording or transcribing while on the last question.
   const otherQuestionVoiceActive =
@@ -2345,8 +2361,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         : null;
   });
   // A compact footer gives the dictation capsule the whole row beside the send button.
-  const dictationTakesFooter =
-    isComposerFooterCompact && speechInput.state.phase !== "idle";
+  const dictationTakesFooter = isComposerFooterCompact && speechInput.state.phase !== "idle";
   const submissionTarget = activePendingProgress ? "pending-user-input" : "provider-turn";
   const submissionBlocked = isComposerSubmissionBlocked({
     submissionTarget,
@@ -2366,15 +2381,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   // The pending Submit button follows the answer's own blockers, matching submitComposer.
   const primaryActionSendDisabledReason =
-    (activePendingProgress ? attachmentBlockReason : sendDisabledReason) ??
-    (speechInput.preparing ? gt`Preparing voice input` : null);
+    (typelessVoiceActive
+      ? gt`Finish Typeless dictation first`
+      : activePendingProgress
+        ? attachmentBlockReason
+        : sendDisabledReason) ?? (speechInput.preparing ? gt`Preparing voice input` : null);
   const primaryActionEnvironmentUnavailable =
     environmentUnavailable !== null ||
     (!activePendingProgress && (noProviderAvailable || projectSelectionRequired));
   const dictationShortcutLabel = useDictationShortcut({
     keybindings,
     speech: speechInput,
-    disabled: dictationDisabled,
+    disabled: dictationDisabled || typelessVoiceAvailable,
     terminalOpen,
     modelPickerOpen: isComposerModelPickerOpen,
     ...(backgroundThread ? { targetRef: composerFormRef } : {}),
@@ -2448,6 +2466,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onSkipPostProcessing={() => speechInput.skipPostProcessing()}
     />
   );
+  const composerSpeechAction = typelessVoiceAvailable ? (
+    <TypelessVoiceButton controller={typelessVoice} disabled={dictationDisabled} />
+  ) : (
+    speechControls
+  );
+  const composerSpeechNotice = typelessVoiceAvailable ? null : speechNotice;
 
   const resolveActiveComposerTrigger = (): {
     snapshot: { value: string; cursor: number; expandedCursor: number };
@@ -2712,6 +2736,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       readonly ctrlEnter?: boolean;
     },
   ) => {
+    if (isTypelessVoiceActive()) {
+      event?.preventDefault();
+      return;
+    }
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;
@@ -2863,11 +2891,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const submitComposerStable = useStableCallback(submitComposer);
+  const submitComposerForDictation = useEffectEvent(
+    (
+      mode?: ComposerDispatchMode,
+      intent?: ComposerSubmissionIntent,
+      options?: { readonly afterDictation?: boolean },
+    ) => submitComposerStable(undefined, mode, intent, options),
+  );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
-    submitComposerRef.current = (mode, intent, options) =>
-      submitComposerStable(undefined, mode, intent, options);
-  }, [submitComposerStable]);
+    submitComposerRef.current = submitComposerForDictation;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the effect event keeps this mounted ref current without re-registering it for each composer render
+  }, []);
   useDictationSubmissionShortcut({
     enabled: voiceInputActive && !speechInput.preparing,
     formRef: composerFormRef,
@@ -4972,30 +5007,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     hideCompactToggle={dictationTakesFooter}
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
-                    speechNotice={joinsSpeechControls ? speechNotice : null}
-                    speechAction={joinsSpeechControls ? speechControls : null}
+                    speechNotice={joinsSpeechControls ? composerSpeechNotice : null}
+                    speechAction={joinsSpeechControls ? composerSpeechAction : null}
                   >
-                    {joinsSpeechControls || !speechControls ? null : (
+                    {joinsSpeechControls || !composerSpeechAction ? null : (
                       <span className="relative flex shrink-0 items-center">
-                        <ComposerFloatingNotice>{speechNotice}</ComposerFloatingNotice>
-                        {speechControls}
+                        <ComposerFloatingNotice>{composerSpeechNotice}</ComposerFloatingNotice>
+                        {composerSpeechAction}
                       </span>
                     )}
-                    <VoiceInputSetup
-                      environmentId={speechInput.transcriptionEnvironmentId}
-                      open={speechInput.setup.open}
-                      step={speechInput.setup.step}
-                      status={speechInput.status}
-                      model={speechInput.setup.model}
-                      language={speechInput.setup.language}
-                      downloading={speechInput.setup.downloading}
-                      error={speechInput.setup.error}
-                      onOpenChange={speechInput.setup.setOpen}
-                      onRetryCatalog={speechInput.setup.retryCatalog}
-                      onDownload={() => void speechInput.setup.download()}
-                      onCancelDownload={() => void speechInput.setup.cancelDownload()}
-                      onStartRecording={() => void speechInput.setup.startRecording()}
-                    />
+                    {typelessVoiceAvailable ? null : (
+                      <VoiceInputSetup
+                        environmentId={speechInput.transcriptionEnvironmentId}
+                        open={speechInput.setup.open}
+                        step={speechInput.setup.step}
+                        status={speechInput.status}
+                        model={speechInput.setup.model}
+                        language={speechInput.setup.language}
+                        downloading={speechInput.setup.downloading}
+                        error={speechInput.setup.error}
+                        onOpenChange={speechInput.setup.setOpen}
+                        onRetryCatalog={speechInput.setup.retryCatalog}
+                        onDownload={() => void speechInput.setup.download()}
+                        onCancelDownload={() => void speechInput.setup.cancelDownload()}
+                        onStartRecording={() => void speechInput.setup.startRecording()}
+                      />
+                    )}
                   </ComposerFooterPrimaryActions>
                 </div>
               </div>

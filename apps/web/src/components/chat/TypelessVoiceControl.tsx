@@ -1,9 +1,11 @@
-import { LoaderCircleIcon, MicIcon, SquareIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { msg } from "gt-react";
+import { useEffect, useRef, useState } from "react";
+import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import type { DesktopBridge } from "@t3tools/contracts";
 
-import { Button } from "../ui/button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { useStableCallback } from "../../hooks/useStableCallback";
+import { m } from "~/i18n/messages";
+import { ComposerSpeechControls } from "./ComposerSpeechButton";
 
 type TypelessVoiceBridge = NonNullable<DesktopBridge["typelessVoice"]>;
 
@@ -16,12 +18,14 @@ export type TypelessVoicePhase =
   | "error";
 
 export type TypelessVoiceControlState = {
+  readonly available: boolean;
   readonly phase: TypelessVoicePhase;
   readonly shortcut: string | null;
   readonly error: string | null;
 };
 
 const INITIAL_STATE: TypelessVoiceControlState = {
+  available: false,
   phase: "unavailable",
   shortcut: null,
   error: null,
@@ -32,25 +36,28 @@ function desktopTypelessVoiceBridge(): TypelessVoiceBridge | null {
   return window.desktopBridge?.typelessVoice ?? null;
 }
 
-function phaseAfterFailure(message: string): TypelessVoiceControlState {
-  return { phase: "error", shortcut: null, error: message };
+function errorState(state: TypelessVoiceControlState, message: string): TypelessVoiceControlState {
+  return { ...state, phase: "error", error: message };
 }
 
-export function useTypelessVoiceControl(): {
+export type TypelessVoiceController = {
   readonly state: TypelessVoiceControlState;
   readonly start: () => Promise<void>;
   readonly stop: () => Promise<void>;
   readonly cancel: () => Promise<void>;
-} {
+};
+
+export function useTypelessVoiceControl(): TypelessVoiceController {
   const [state, setState] = useState(INITIAL_STATE);
   const stateRef = useRef(state);
   const operationRef = useRef(0);
 
-  const updateState = useCallback((next: TypelessVoiceControlState) => {
+  const updateState = useStableCallback((next: TypelessVoiceControlState) => {
     stateRef.current = next;
     setState(next);
-  }, []);
+  });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the installed Typeless bridge and releases its held hotkey while mounted
   useEffect(() => {
     const bridge = desktopTypelessVoiceBridge();
     if (!bridge) return;
@@ -61,13 +68,15 @@ export function useTypelessVoiceControl(): {
       .then((result) => {
         if (disposed) return;
         updateState({
+          available: result.available,
           phase: result.available ? "idle" : "unavailable",
           shortcut: result.shortcut,
-          error: result.available ? null : "Typeless is not available on this computer.",
+          error: result.available ? null : m(msg("Typeless is not available on this computer.")),
         });
       })
       .catch(() => {
-        if (!disposed) updateState(phaseAfterFailure("Could not check Typeless."));
+        if (!disposed)
+          updateState(errorState(stateRef.current, m(msg("Could not check Typeless."))));
       });
 
     return () => {
@@ -78,7 +87,7 @@ export function useTypelessVoiceControl(): {
     };
   }, [updateState]);
 
-  const start = useCallback(async () => {
+  const start = useStableCallback(async () => {
     const bridge = desktopTypelessVoiceBridge();
     if (
       !bridge ||
@@ -99,16 +108,16 @@ export function useTypelessVoiceControl(): {
       updateState(
         started
           ? { ...stateRef.current, phase: "recording", error: null }
-          : phaseAfterFailure("Typeless could not start recording."),
+          : errorState(stateRef.current, m(msg("Typeless could not start recording."))),
       );
     } catch {
       if (operation === operationRef.current) {
-        updateState(phaseAfterFailure("Could not start Typeless recording."));
+        updateState(errorState(stateRef.current, m(msg("Could not start Typeless recording."))));
       }
     }
-  }, [updateState]);
+  });
 
-  const stop = useCallback(async () => {
+  const stop = useStableCallback(async () => {
     const bridge = desktopTypelessVoiceBridge();
     if (!bridge || stateRef.current.phase !== "recording") return;
 
@@ -120,24 +129,25 @@ export function useTypelessVoiceControl(): {
       updateState(
         stopped
           ? { ...stateRef.current, phase: "idle", error: null }
-          : phaseAfterFailure("Typeless could not stop recording."),
+          : errorState(stateRef.current, m(msg("Typeless could not stop recording."))),
       );
     } catch {
       if (operation === operationRef.current) {
-        updateState(phaseAfterFailure("Could not stop Typeless recording."));
+        updateState(errorState(stateRef.current, m(msg("Could not stop Typeless recording."))));
       }
     }
-  }, [updateState]);
+  });
 
-  const cancel = useCallback(async () => {
+  const cancel = useStableCallback(async () => {
     const bridge = desktopTypelessVoiceBridge();
     if (!bridge) return;
 
     ++operationRef.current;
     updateState({ ...stateRef.current, phase: "idle", error: null });
     await bridge.cancel().catch(() => undefined);
-  }, [updateState]);
+  });
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to Escape while Typeless owns the global shortcut
   useEffect(() => {
     if (state.phase !== "starting" && state.phase !== "recording" && state.phase !== "stopping") {
       return;
@@ -155,63 +165,43 @@ export function useTypelessVoiceControl(): {
   return { state, start, stop, cancel };
 }
 
-function controlLabel(state: TypelessVoiceControlState): string {
+function typelessSpeechState(state: TypelessVoiceControlState): VoiceInputState {
   switch (state.phase) {
     case "starting":
-      return "Starting Typeless dictation";
+      return { phase: "preparing", error: null, errorAction: null };
     case "recording":
-      return "Stop Typeless dictation";
+      return { phase: "recording", error: null, errorAction: null };
     case "stopping":
-      return "Finishing Typeless dictation";
+      return { phase: "transcribing", error: null, errorAction: null };
     case "error":
-      return state.error ?? "Typeless dictation unavailable";
+      return { phase: "error", error: state.error, errorAction: "retry" };
     case "unavailable":
-      return state.error ?? "Typeless dictation unavailable";
+      return { phase: "idle", error: null, errorAction: null };
     case "idle":
-      return "Start Typeless dictation";
+      return { phase: "idle", error: null, errorAction: null };
   }
 }
 
-export function TypelessVoiceControl({
-  preserveComposerFocusOnPointerDown = false,
+export function TypelessVoiceButton({
+  controller,
+  disabled = false,
 }: {
-  readonly preserveComposerFocusOnPointerDown?: boolean;
+  readonly controller: TypelessVoiceController;
+  readonly disabled?: boolean;
 }) {
-  const { state, start, stop } = useTypelessVoiceControl();
-  if (state.phase === "unavailable" && state.shortcut === null) return null;
-
-  const isRecording = state.phase === "recording";
-  const isBusy = state.phase === "starting" || state.phase === "stopping";
-  const label = controlLabel(state);
-  const onClick = isRecording ? stop : start;
+  const { state, start, stop } = controller;
+  if (!state.available) return null;
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant={isRecording ? "ghost-destructive" : isBusy ? "ghost-muted" : "ghost"}
-            size="icon-sm"
-            aria-label={label}
-            aria-pressed={isRecording}
-            disabled={isBusy || state.phase === "unavailable"}
-            onPointerDown={
-              preserveComposerFocusOnPointerDown ? (event) => event.preventDefault() : undefined
-            }
-            onClick={() => void onClick()}
-          />
-        }
-      >
-        {isBusy ? (
-          <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
-        ) : isRecording ? (
-          <SquareIcon aria-hidden="true" />
-        ) : (
-          <MicIcon aria-hidden="true" />
-        )}
-      </TooltipTrigger>
-      <TooltipPopup>{label}</TooltipPopup>
-    </Tooltip>
+    <ComposerSpeechControls
+      state={typelessSpeechState(state)}
+      shortcutLabel={state.shortcut}
+      joined
+      disabled={disabled}
+      onStart={() => void start()}
+      onStop={() => void stop()}
+      onCancel={() => void controller.cancel()}
+      onSkipPostProcessing={() => undefined}
+    />
   );
 }
