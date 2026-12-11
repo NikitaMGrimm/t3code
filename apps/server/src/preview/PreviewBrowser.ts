@@ -484,7 +484,14 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
 ) {
   const shell = yield* makeInstaller("chrome-headless-shell", options);
   const chrome = yield* makeInstaller("chrome", options);
-  return PreviewBrowser.of({ ...shell, chromeExecutable: chrome.executable });
+  const chromeExecutable = process.env.T3_PREVIEW_CHROME_EXECUTABLE?.trim();
+  return PreviewBrowser.of({
+    ...shell,
+    chromeExecutable:
+      chromeExecutable === undefined || chromeExecutable === ""
+        ? chrome.executable
+        : Effect.succeed(chromeExecutable),
+  });
 });
 
 export const layer = Layer.effect(

@@ -235,4 +235,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PreviewBrowser",
         expect(requests).toEqual(["https://storage.googleapis.com/chrome-fixture.zip"]);
       }),
   );
+
+  it.effect("uses the configured full Chrome executable when provided", () =>
+    Effect.gen(function* () {
+      const previous = process.env.T3_PREVIEW_CHROME_EXECUTABLE;
+      process.env.T3_PREVIEW_CHROME_EXECUTABLE = "/opt/google/chrome/google-chrome";
+      try {
+        const { browser } = yield* makeHarness();
+        expect(yield* browser.chromeExecutable).toBe("/opt/google/chrome/google-chrome");
+      } finally {
+        if (previous === undefined) delete process.env.T3_PREVIEW_CHROME_EXECUTABLE;
+        else process.env.T3_PREVIEW_CHROME_EXECUTABLE = previous;
+      }
+    }),
+  );
 });
