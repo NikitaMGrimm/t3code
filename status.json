@@ -1,28 +1,15 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.16-nightly.20261211.6042",
-  "conflicts": [
-    "apps/server/src/preview/ServerBrowserStream.test.ts",
-    "apps/web/src/browser/ServerBrowserSurface.browser.test.tsx",
-    "apps/web/src/i18n/translations/de.json",
-    "apps/web/src/i18n/translations/en.json",
-    "apps/web/src/i18n/translations/es.json",
-    "apps/web/src/i18n/translations/fr.json",
-    "apps/web/src/i18n/translations/ja.json",
-    "apps/web/src/i18n/translations/ko.json",
-    "apps/web/src/i18n/translations/pl.json",
-    "apps/web/src/i18n/translations/pt-BR.json",
-    "apps/web/src/i18n/translations/ru.json",
-    "apps/web/src/i18n/translations/sv.json",
-    "apps/web/src/i18n/translations/zh.json"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.16-nightly.20261211.1796951755374",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/48708980472",
   "releasedVersion": "0.1.16-nightly.20261211.1796951755374",
   "baseCommit": "99715d058440f1ad03b02f48776ceca49634a02b",
-  "sequence": 1796960317071,
-  "conflictStage": "personal",
-  "conflictIdentity": "6f0300f4d322845e085c7198ca9edeed01809526fdc81da4406f838e8df42c99",
+  "sequence": 1796961133518,
+  "resolvedTestImports": [],
+  "candidateCommit": "09e9f7639826bd1f0ed4cb61ebb1b57ef4698bce",
+  "candidateVersion": "0.1.16-nightly.20261211.1796961133518",
   "inputs": {
     "upstreamTag": "v0.1.16-nightly.20261211.6042",
     "pullRequests": [
@@ -32,7 +19,7 @@
         "baseRef": "main"
       }
     ],
-    "resolutions": "ed12fe638d96130fba6b2eb8acc4323df3ec2c04e0017f5498cc54c61f11d6c5"
+    "resolutions": "ef6b05002aac5826f17b05672cb61020bfe75ab9f9e9c743d94a46b5862c29e8"
   },
   "pullRequests": [
     {
