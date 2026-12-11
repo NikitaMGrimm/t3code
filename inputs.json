@@ -6,9 +6,14 @@
         "number": 50012,
         "headSha": "4b83b2cbdab56b6c58adf9a5ba38a24a7a4ef7bb",
         "baseRef": "main"
+      },
+      {
+        "number": 53780,
+        "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
+        "baseRef": "main"
       }
     ],
     "resolutions": "3ab9a9aba1a2e7b6325da5cf45b3f69420685dc03af25ba73b7a0fcc4e7cb133"
   },
-  "observedAt": 1797012869.2292418
+  "observedAt": 1797019013.2938728
 }
