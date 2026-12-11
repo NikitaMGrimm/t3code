@@ -4413,13 +4413,13 @@ it.live.each([
       expect(
         yield* broker
           .invoke<string>({
-            scope: asSession("another-agent"),
+            scope: asAgent("another-agent"),
             tabId: PreviewTabId.make(opened.tabId!),
             operation: "evaluate",
             input: { expression: "42" },
           })
           .pipe(Effect.flip),
-      ).toMatchObject({ reason: "agentMismatch" });
+      ).toMatchObject({ _tag: "PreviewAutomationTabNotFoundError" });
     }),
   ).pipe(Effect.provide(layer)),
 );
