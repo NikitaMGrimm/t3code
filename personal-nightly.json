@@ -15,7 +15,19 @@
       "url": "https://github.com/pingdotgg/t3code/pull/50012",
       "headRepository": "NikitaMGrimm/t3code",
       "baseRepository": "pingdotgg/t3code"
+    },
+    {
+      "number": 53780,
+      "title": "fix(server): an agent's popup from a shown browser tab comes forward in the panel",
+      "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
+      "baseSha": "d9cbb055c68d9c6c8463d2807830591fbdbd9730",
+      "headRef": "fix/agent-popup-reveal",
+      "baseRef": "main",
+      "author": "NikitaMGrimm",
+      "url": "https://github.com/pingdotgg/t3code/pull/53780",
+      "headRepository": "NikitaMGrimm/t3code",
+      "baseRepository": "pingdotgg/t3code"
     }
   ],
-  "prBaseline": "f2dd95722115d1e8df1e7ef0075662dde5752c38"
+  "prBaseline": "085f1ccb44719383dbefbbb1429871895b174f28"
 }
