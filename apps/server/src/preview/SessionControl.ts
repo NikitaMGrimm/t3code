@@ -22,7 +22,7 @@ const settle = (work: Promise<unknown>) =>
     () => undefined,
   );
 
-/** Reserves control immediately, but drains running work before the new owner can act. */
+/** Reserves control immediately and interrupts agent work before the new owner can act. */
 export class SessionControl {
   readonly agentId: string | null;
   private readonly onGenerationChange: () => void;
@@ -36,6 +36,7 @@ export class SessionControl {
   private owner: string | null = null;
   private epoch = 0;
   private closed = false;
+  private agentInterrupted = Promise.withResolvers<void>();
 
   constructor(agentId: string | null, onGenerationChange: () => void = () => {}) {
     this.agentId = agentId;
@@ -88,7 +89,12 @@ export class SessionControl {
     this.onGenerationChange();
   }
 
-  private async action<A>(allowed: () => boolean, run: () => Promise<A>, deadlineMs?: number) {
+  private async action<A>(
+    allowed: () => boolean,
+    run: () => Promise<A>,
+    deadlineMs?: number,
+    interruptOnGenerationChange = false,
+  ) {
     this.assertOpen();
     if (!allowed())
       throw new BrowserControlInterrupted({ message: "You do not control this browser tab." });
@@ -102,7 +108,17 @@ export class SessionControl {
           "TimeoutError",
         );
       }
-      return run();
+      const work = run();
+      if (!interruptOnGenerationChange) return work;
+      return Promise.race([
+        work,
+        this.agentInterrupted.promise.then(() => {
+          throw new BrowserControlInterrupted({
+            message: "A person took control of this browser tab.",
+            reason: "humanControl",
+          });
+        }),
+      ]);
     });
   }
 
@@ -125,7 +141,12 @@ export class SessionControl {
           reason: "humanControl",
         }),
       );
-    return this.action(() => this.agentMayAct(agentId) && this.owner === null, run, deadlineMs);
+    return this.action(
+      () => this.agentMayAct(agentId) && this.owner === null,
+      run,
+      deadlineMs,
+      true,
+    );
   }
 
   agentCanActNow(agentId: string) {
@@ -135,7 +156,16 @@ export class SessionControl {
   /** Read without control or queueing so agents can observe without delaying human input. */
   observe<A>(run: () => Promise<A>) {
     this.assertOpen();
-    return run();
+    const work = run();
+    return Promise.race([
+      work,
+      this.agentInterrupted.promise.then(() => {
+        throw new BrowserControlInterrupted({
+          message: "A person took control of this browser tab.",
+          reason: "humanControl",
+        });
+      }),
+    ]);
   }
 
   system<A>(run: () => Promise<A>) {
@@ -182,8 +212,11 @@ export class SessionControl {
     if (this.owner !== null && this.owner !== viewerId) {
       throw new BrowserControlInterrupted({ message: "Another viewer controls this browser tab." });
     }
-    if (this.owner !== viewerId) this.changeOwner(viewerId);
-    return this.human(viewerId, async () => {});
+    if (this.owner !== viewerId) {
+      this.agentInterrupted.resolve();
+      this.agentInterrupted = Promise.withResolvers<void>();
+      this.changeOwner(viewerId);
+    }
   }
 
   async release(viewerId: string, afterDrain: () => Promise<void> = async () => {}) {

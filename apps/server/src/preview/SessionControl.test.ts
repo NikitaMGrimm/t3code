@@ -74,7 +74,7 @@ describe("SessionControl", () => {
     );
   });
 
-  it("drains running work before takeover and cancels previously queued agent actions", async () => {
+  it("interrupts running agent work before takeover and cancels queued agent actions", async () => {
     const control = new SessionControl("agent");
     const started = Promise.withResolvers<void>();
     const finish = Promise.withResolvers<void>();
@@ -94,10 +94,24 @@ describe("SessionControl", () => {
     await expect(control.agent("agent", async () => "late action")).rejects.toThrow(
       BrowserControlInterrupted,
     );
-    expect(events).toEqual(["agent started"]);
+    await expect(running).rejects.toMatchObject({ reason: "humanControl" });
+    await typing;
+    expect(events).toEqual(["agent started", "human typed"]);
     finish.resolve();
-    await Promise.all([running, queued, takeover, typing]);
-    expect(events).toEqual(["agent started", "agent finished", "human typed"]);
+    await Promise.all([queued, takeover]);
+    expect(events).toEqual(["agent started", "human typed", "agent finished"]);
+  });
+
+  it("interrupts an observed read when a person takes control", async () => {
+    const control = new SessionControl("agent");
+    const finish = Promise.withResolvers<void>();
+    const observed = control.observe(async () => {
+      await finish.promise;
+      return "late";
+    });
+    await control.take("viewer");
+    await expect(observed).rejects.toMatchObject({ reason: "humanControl" });
+    finish.resolve();
   });
 
   it("does not let a second viewer steal, type, release, or disconnect the owner", async () => {
