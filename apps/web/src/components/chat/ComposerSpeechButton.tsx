@@ -9,6 +9,7 @@ import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VoiceInputPill } from "./VoiceInputPill";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
+import { useClientSettings } from "~/hooks/useSettings";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
 import {
   SILENT_LEVEL_HISTORY,
@@ -22,6 +23,57 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 type DownloadProgress = { downloaded: number; total: number } | null;
 
 const keepFocus = (event: PointerEvent) => event.preventDefault();
+const HOLD_THRESHOLD_MS = 300;
+
+type HeldPointer = {
+  pointerId: number;
+  mode: "auto" | "hold";
+  startedAt: number;
+  starting: Promise<void>;
+  stop: () => void | Promise<void>;
+  cancel: () => void;
+};
+
+let heldPointer: HeldPointer | null = null;
+let suppressNextPointerClick = false;
+
+function endHeldPointer(): HeldPointer | null {
+  const press = heldPointer;
+  heldPointer = null;
+  window.removeEventListener("pointerup", releaseHeldPointer, true);
+  window.removeEventListener("pointercancel", cancelHeldPointer, true);
+  window.removeEventListener("blur", cancelHeldPointer);
+  return press;
+}
+
+function releaseHeldPointer(event: globalThis.PointerEvent): void {
+  const press = heldPointer;
+  if (!press || event.pointerId !== press.pointerId) return;
+  const elapsed = performance.now() - press.startedAt;
+  endHeldPointer();
+  suppressNextPointerClick = true;
+  if (press.mode === "hold" || elapsed >= HOLD_THRESHOLD_MS) {
+    void press.starting.then(
+      () => press.stop(),
+      () => press.cancel(),
+    );
+  }
+}
+
+function cancelHeldPointer(): void {
+  const press = endHeldPointer();
+  if (!press) return;
+  suppressNextPointerClick = true;
+  press.cancel();
+}
+
+function beginHeldPointer(press: HeldPointer): void {
+  cancelHeldPointer();
+  heldPointer = press;
+  window.addEventListener("pointerup", releaseHeldPointer, true);
+  window.addEventListener("pointercancel", cancelHeldPointer, true);
+  window.addEventListener("blur", cancelHeldPointer);
+}
 
 /** One short status line per phase; also mirrored into the preview annotation editor. */
 export function resolveSpeechPresentation(
@@ -91,8 +143,9 @@ type SpeechControlsProps = {
   floatingStatus?: boolean | undefined;
   /** A first-use model download in progress: the mic waits as a spinner until it ends. */
   download?: DownloadProgress | undefined;
-  onStart(): void;
-  onStop(): void;
+  onStart(): void | Promise<void>;
+  onStop(): void | Promise<void>;
+  onCancel?(): void;
 };
 
 /**
@@ -109,6 +162,7 @@ const FILLED_PILL_SLOT_CLASS_NAME =
 function ComposerSpeechButton(props: SpeechControlsProps) {
   const gt = useGT();
   const m = useMessages();
+  const mode = useClientSettings((settings) => settings.voiceShortcutMode);
   const inFilledPill = use(ComposerFilledPillContext);
   const { phase } = props.state;
   if (phase === "error" && !props.floatingStatus) return null;
@@ -131,8 +185,26 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
         ).status ?? "");
   const showsShortcut = (idle || recording) && props.shortcutLabel;
   const onClick = () => {
+    if (suppressNextPointerClick) {
+      suppressNextPointerClick = false;
+      return;
+    }
     if (recording) props.onStop();
     else if (idle && !props.disabled) props.onStart();
+  };
+  const onPointerDown = (event: PointerEvent) => {
+    keepFocus(event);
+    if (!idle || mode === "toggle" || props.disabled) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const starting = Promise.resolve(props.onStart());
+    beginHeldPointer({
+      pointerId: event.pointerId,
+      mode,
+      startedAt: performance.now(),
+      starting,
+      stop: props.onStop,
+      cancel: props.onCancel ?? (() => undefined),
+    });
   };
 
   return (
@@ -145,7 +217,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             aria-busy={!idle && !recording ? true : undefined}
             aria-disabled={!idle && !recording ? true : undefined}
             disabled={idle && props.disabled}
-            onPointerDown={keepFocus}
+            onPointerDown={onPointerDown}
             onClick={onClick}
             className={FILLED_PILL_SLOT_CLASS_NAME}
           />
@@ -158,7 +230,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             aria-busy={!idle && !recording ? true : undefined}
             aria-disabled={!idle && !recording ? true : undefined}
             disabled={idle && props.disabled}
-            onPointerDown={keepFocus}
+            onPointerDown={onPointerDown}
             onClick={onClick}
             className="shrink-0"
           />

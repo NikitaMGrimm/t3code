@@ -198,8 +198,8 @@ export function TypelessVoiceButton({
       shortcutLabel={state.shortcut}
       joined
       disabled={disabled}
-      onStart={() => void start()}
-      onStop={() => void stop()}
+      onStart={() => start()}
+      onStop={() => stop()}
       onCancel={() => void controller.cancel()}
       onSkipPostProcessing={() => undefined}
     />

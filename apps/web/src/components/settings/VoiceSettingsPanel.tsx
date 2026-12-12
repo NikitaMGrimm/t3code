@@ -1290,8 +1290,8 @@ function TranscriptionTest(props: {
             {speech.state.phase === "idle" ? null : (
               <ComposerSpeechControls
                 state={speech.state}
-                onStart={() => void speech.start()}
-                onStop={() => void speech.stop()}
+                onStart={() => speech.start()}
+                onStop={() => speech.stop()}
                 onCancel={() => speech.cancel()}
                 onSkipPostProcessing={() => speech.skipPostProcessing()}
               />

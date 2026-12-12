@@ -84,8 +84,8 @@ export function TextFieldSpeechControls({
           state={speech.state}
           shortcutLabel={speech.shortcutLabel}
           disabled={disabled}
-          onStart={() => void speech.start()}
-          onStop={() => void speech.stop()}
+          onStart={() => speech.start()}
+          onStop={() => speech.stop()}
           onCancel={speech.cancel}
           onSkipPostProcessing={speech.skipPostProcessing}
         />
