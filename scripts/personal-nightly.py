@@ -1164,10 +1164,13 @@ def release_notes(repo, ref, version, personal_releases, upstream_releases, *, u
         lines += ["", "Full upstream change lists are in the linked official releases."]
     seen = set()
     for release in included:
-        items = release_change_items(release.get("body"))
-        if not items:
+        body = (release.get("body") or "").strip()
+        items = release_change_items(body)
+        if not items and "/compare/" not in body:
             raise ValueError(f"Missing official change notes for {release['tag_name']}")
         lines += ["", f"### [{release['tag_name']}](https://github.com/{config['upstreamRepository']}/releases/tag/{release['tag_name']})", ""]
+        if not items and upstream_details:
+            lines.append("- See the linked official release for the full changelog.")
         for item in items if upstream_details else ():
             if item not in seen:
                 lines.append(f"- {item}")

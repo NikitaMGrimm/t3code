@@ -238,6 +238,15 @@ class NightlyIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Missing official"):
                 nightly.release_notes(self.repo, "HEAD", "0.0.46-nightly.20261007.200", [], releases)
 
+    def test_notes_accept_compare_only_official_release_body(self):
+        self.upstream("first\n")
+        nightly.prepare(self.repo, self.tag, "123")
+        compare_body = "**Full Changelog**: https://github.com/pingdotgg/t3code/compare/v0.0.46-nightly.20261007.1...v0.0.46-nightly.20261007.2"
+        notes = nightly.release_notes(self.repo, "HEAD", "0.0.46-nightly.20261007.200", [],
+                                      [self.official_release(body=compare_body)])
+        self.assertIn(f"### [{self.tag}]", notes)
+        self.assertIn("See the linked official release for the full changelog.", notes)
+
     def test_clean_merge_preserves_personal_fixes_and_provenance(self):
         self.upstream("upstream\n")
         with patch.dict(os.environ, {"GITHUB_RUN_ATTEMPT": "2"}), patch.object(nightly.time, "time_ns", return_value=12345000000):
