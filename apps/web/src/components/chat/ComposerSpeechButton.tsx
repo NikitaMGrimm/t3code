@@ -146,6 +146,8 @@ type SpeechControlsProps = {
   onStart(): void | Promise<void>;
   onStop(): void | Promise<void>;
   onCancel?(): void;
+  /** Called when the pointer or focus reaches the idle mic, so the model loads before a press. */
+  onPrewarm?: (() => void) | undefined;
 };
 
 /**
@@ -218,6 +220,8 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             aria-disabled={!idle && !recording ? true : undefined}
             disabled={idle && props.disabled}
             onPointerDown={onPointerDown}
+            onPointerEnter={idle ? props.onPrewarm : undefined}
+            onFocus={idle ? props.onPrewarm : undefined}
             onClick={onClick}
             className={FILLED_PILL_SLOT_CLASS_NAME}
           />
@@ -231,6 +235,8 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             aria-disabled={!idle && !recording ? true : undefined}
             disabled={idle && props.disabled}
             onPointerDown={onPointerDown}
+            onPointerEnter={idle ? props.onPrewarm : undefined}
+            onFocus={idle ? props.onPrewarm : undefined}
             onClick={onClick}
             className="shrink-0"
           />
@@ -358,8 +364,8 @@ function ComposerSpeechDownload(props: {
 export function ComposerDictationLevel(props: {
   ownerKey: string;
   live: boolean;
-  /** `row` fills an empty draft; `pill` is the short meter that floats above a draft with text. */
-  size?: "row" | "pill";
+  /** `row` fills an empty draft; `pill` is the short meter that floats above a draft with text. `compact` shares the controls row. */
+  size?: "row" | "pill" | "compact";
 }) {
   const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
   const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);
@@ -371,7 +377,11 @@ export function ComposerDictationLevel(props: {
       fadeEdges
       className={cn(
         "text-foreground",
-        props.size === "pill" ? "h-5 w-40 shrink-0" : "h-8 w-full",
+        props.size === "pill"
+          ? "h-5 w-40 shrink-0"
+          : props.size === "compact"
+            ? "h-5 min-w-6 flex-1"
+            : "h-8 w-full",
         !props.live && "opacity-50",
       )}
     />
@@ -469,5 +479,9 @@ export function ComposerSpeechNotice(props: {
       </VoiceInputPill>
     ) : null;
   // The capsules are translucent; this backs them so text under the notice does not show through.
-  return content ? <div className="rounded-full bg-popover shadow-lg">{content}</div> : null;
+  return content ? (
+    <div className="absolute end-0 bottom-full z-20 mb-2 w-max max-w-[min(22rem,100%)] rounded-full bg-popover shadow-lg">
+      {content}
+    </div>
+  ) : null;
 }
