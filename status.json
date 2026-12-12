@@ -3,16 +3,30 @@
   "phase": "conflict",
   "upstreamTag": "v0.1.17-nightly.20261212.6120",
   "conflicts": [
+    "apps/desktop/src/preload.ts",
     "apps/web/src/components/chat/ChatComposer.tsx",
-    "apps/web/src/lib/desktopPasteAsText.ts"
+    "apps/web/src/components/chat/ComposerFooterControls.tsx",
+    "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+    "apps/web/src/i18n/translations/de.json",
+    "apps/web/src/i18n/translations/en.json",
+    "apps/web/src/i18n/translations/es.json",
+    "apps/web/src/i18n/translations/fr.json",
+    "apps/web/src/i18n/translations/ja.json",
+    "apps/web/src/i18n/translations/ko.json",
+    "apps/web/src/i18n/translations/pl.json",
+    "apps/web/src/i18n/translations/pt-BR.json",
+    "apps/web/src/i18n/translations/ru.json",
+    "apps/web/src/i18n/translations/sv.json",
+    "apps/web/src/i18n/translations/zh.json",
+    "apps/web/src/speech/useTextFieldSpeech.tsx",
+    "packages/contracts/src/ipc.ts"
   ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49011058927",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49017643562",
   "releasedVersion": "0.1.16-nightly.20261211.1797027403726",
   "baseCommit": "1568c5fcb85a5671adfb8eb2523b938d8f2fa0cd",
-  "sequence": 1797100638245,
-  "conflictPullRequest": 50012,
-  "conflictStage": "pull_request",
-  "conflictIdentity": "cda9511617f3049278968a20d4332bf923f90601984ee2028f3f8570ab7c2541",
+  "sequence": 1797104488487,
+  "conflictStage": "personal",
+  "conflictIdentity": "c2d0ab916b7c3eced6cef11229931aa18b3ae0ae361424d9c13b3b664acb3d15",
   "inputs": {
     "upstreamTag": "v0.1.17-nightly.20261212.6120",
     "pullRequests": [
@@ -27,7 +41,7 @@
         "baseRef": "main"
       }
     ],
-    "resolutions": "3ab9a9aba1a2e7b6325da5cf45b3f69420685dc03af25ba73b7a0fcc4e7cb133"
+    "resolutions": "773f51253b124fb9662a0be4c9e12757d4709d12e64cc7d45a4da7e740ec1401"
   },
   "pullRequests": [
     {
