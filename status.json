@@ -1,20 +1,20 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.16-nightly.20261212.6106",
+  "upstreamTag": "v0.1.17-nightly.20261212.6120",
   "conflicts": [
     "apps/web/src/components/chat/ChatComposer.tsx",
     "apps/web/src/lib/desktopPasteAsText.ts"
   ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/48994008127",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.16-nightly.20261211.1797027403726",
   "releasedVersion": "0.1.16-nightly.20261211.1797027403726",
   "baseCommit": "347982552a85470ebb2fec3fb89bb6a9480f8992",
-  "sequence": 1797090732053,
+  "sequence": 1797093368763,
   "conflictPullRequest": 50012,
   "conflictStage": "pull_request",
-  "conflictIdentity": "6428165f46ceca3effdceb9861e5c2c12a392b15ba826ffaef5fbcb8eadbb147",
+  "conflictIdentity": "cda9511617f3049278968a20d4332bf923f90601984ee2028f3f8570ab7c2541",
   "inputs": {
-    "upstreamTag": "v0.1.16-nightly.20261212.6106",
+    "upstreamTag": "v0.1.17-nightly.20261212.6120",
     "pullRequests": [
       {
         "number": 50012,
