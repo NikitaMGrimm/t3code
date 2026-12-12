@@ -6,10 +6,10 @@
     "apps/web/src/components/chat/ChatComposer.tsx",
     "apps/web/src/lib/desktopPasteAsText.ts"
   ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.16-nightly.20261211.1797027403726",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49011058927",
   "releasedVersion": "0.1.16-nightly.20261211.1797027403726",
-  "baseCommit": "347982552a85470ebb2fec3fb89bb6a9480f8992",
-  "sequence": 1797093368763,
+  "baseCommit": "1568c5fcb85a5671adfb8eb2523b938d8f2fa0cd",
+  "sequence": 1797100638245,
   "conflictPullRequest": 50012,
   "conflictStage": "pull_request",
   "conflictIdentity": "cda9511617f3049278968a20d4332bf923f90601984ee2028f3f8570ab7c2541",
