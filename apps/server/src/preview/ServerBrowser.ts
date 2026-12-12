@@ -608,6 +608,7 @@ const DOWNLOAD_LIMIT = 20;
 const ABORTED_NAVIGATION_DOWNLOAD_WAIT_MS = 5_000;
 const PAGE_CLOSE_GRACE_MS = 5_000;
 const DOWNLOAD_MAX_BYTES = 1024 * 1024 * 1024;
+const DESKTOP_CONTROLLER = "desktop";
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -2633,7 +2634,7 @@ const make = Effect.gen(function* () {
       ...(loadError ? { loadError } : {}),
       control: {
         owner: tabOwner(tab),
-        ownedByCaller: tab.control.agentId === agentSessionId,
+        ownedByCaller: tab.control.controller === null && tab.control.agentId === agentSessionId,
         generation: tab.control.generation,
       },
       dialog: dialogStatus(tab),
@@ -2649,7 +2650,8 @@ const make = Effect.gen(function* () {
           url: statusUrlOf(candidate),
           ...(candidate.openerTabId === undefined ? {} : { openerTabId: candidate.openerTabId }),
           owner: tabOwner(candidate),
-          ownedByCaller: candidate.control.agentId === agentSessionId,
+          ownedByCaller:
+            candidate.control.controller === null && candidate.control.agentId === agentSessionId,
           visible: isVisible(candidate),
           ...(candidate.profileId === undefined ? {} : { profileId: candidate.profileId }),
         })),
@@ -4390,7 +4392,28 @@ const make = Effect.gen(function* () {
     ),
     Effect.forkScoped,
   );
-  // The desktop keeps the tabs an agent uses focused until its turn ends, not just per command.
+  yield* desktopChannel.controllers.pipe(
+    Stream.runForEach(({ key, controller }) =>
+      Effect.promise(async () => {
+        const tab = tabs.get(tabKey(key.threadId, key.tabId));
+        if (!tab?.desktop || tab.closing) return;
+        try {
+          if (controller === "human") {
+            await tab.control.take(DESKTOP_CONTROLLER);
+          } else if (tab.control.controller === DESKTOP_CONTROLLER) {
+            await tab.control.release(DESKTOP_CONTROLLER);
+          } else {
+            return;
+          }
+          broadcastControl(tab);
+        } catch {
+          // A streamed viewer may own the tab, or the tab may have closed between the signal and readback.
+        }
+      }),
+    ),
+    Effect.forkScoped,
+  );
+  // The desktop still clears abandoned focus holds when an agent turn ends.
   yield* Stream.fromSubscription(agentTurns).pipe(
     Stream.runForEach((change) => desktopChannel.turn(change.threadId, change.active)),
     Effect.forkScoped,

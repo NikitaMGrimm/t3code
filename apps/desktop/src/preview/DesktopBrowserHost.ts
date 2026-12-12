@@ -223,6 +223,7 @@ export class DesktopBrowserHost extends Context.Service<
     readonly setShown: (key: DesktopBrowserTabKey, shown: boolean | undefined) => void;
     /** Whether the client draws the guest at full detail while it is captured. */
     readonly setCaptureDrawn: (key: DesktopBrowserTabKey, drawn: boolean | undefined) => void;
+    readonly setController: (key: DesktopBrowserTabKey, controller: "human" | "none") => void;
     readonly humanStartedDownload: (source: Electron.WebContents) => boolean;
     /** Whether what the page does now follows the agent's input, not a viewer's. */
     readonly agentLedPage: (source: Electron.WebContents) => boolean;
@@ -376,8 +377,6 @@ export const make = Effect.gen(function* () {
         if (tab.focusPending.size > 0 || tab.screencasts.size > 0 || waitingHolds(tab)) {
           return;
         }
-        // The agent pauses to think between steps; its tab stays focused until the turn ends.
-        if (tab.agentUsed && agentTurns.has(tab.key.threadId)) return;
         tab.agentUsed = false;
         if (tabs.get(keyOf(tab.key)) === tab) setFocusEmulation(tab, false);
       }),
@@ -1095,6 +1094,7 @@ export const make = Effect.gen(function* () {
     isShown,
     setShown,
     setCaptureDrawn,
+    setController: (key, controller) => emit({ type: "controller", ...key, controller }),
     placeDownload,
     humanStartedDownload,
     agentLedPage,

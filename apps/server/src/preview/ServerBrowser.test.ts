@@ -566,6 +566,7 @@ const dependencies = Layer.mergeAll(
         (onAttach) => Effect.sync(() => desktopDetaches.off("attach", onAttach)),
       ),
     ),
+    controllers: Stream.empty,
     isAttached: (key) => Effect.sync(() => desktopRenders(key.tabId)),
     isShown: (key) => shownDesktopTabs.has(key.tabId),
     awaitShown: (key, timeout) =>
@@ -2536,7 +2537,7 @@ it.effect.each([
 );
 
 it.effect(
-  "takeover waits for the running agent and revokes snapshot refs before returning control",
+  "takeover interrupts the running agent and revokes snapshot refs before returning control",
   () =>
     Effect.scoped(
       Effect.gen(function* () {
@@ -2576,7 +2577,7 @@ it.effect(
           reason: "humanControl",
         });
         finish.resolve({ result: { value: "finished" } });
-        expect(yield* Fiber.join(running)).toBe("finished");
+        expect((yield* Fiber.await(running))._tag).toBe("Failure");
         yield* Fiber.join(takeover);
         const status = yield* broker.invoke<PreviewAutomationStatus>({
           scope,
@@ -2584,7 +2585,7 @@ it.effect(
           operation: "status",
           input: {},
         });
-        expect(status.control).toMatchObject({ owner: "human", ownedByCaller: true });
+        expect(status.control).toMatchObject({ owner: "human", ownedByCaller: false });
         const observed = yield* broker.invoke<PreviewAutomationSnapshot>({
           scope,
           tabId,

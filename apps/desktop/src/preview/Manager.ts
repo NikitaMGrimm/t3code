@@ -1544,6 +1544,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
         }).pipe(Effect.ignore);
       }
       if (result.changed) yield* emitIfCurrent(tabId, result.state);
+      if (result.changed && result.state.serverTab !== undefined)
+        browserHost.setController(result.state.serverTab, controller);
     });
     yield* Scope.addFinalizer(
       scope,

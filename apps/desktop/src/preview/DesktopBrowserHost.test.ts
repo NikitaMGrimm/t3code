@@ -700,7 +700,7 @@ describe("DesktopBrowserHost", () => {
     }),
   );
 
-  it.effect("keeps a guest the agent used focused through its turn's pauses", () =>
+  it.effect("releases a guest after the agent's command is idle during its turn", () =>
     Effect.gen(function* () {
       const host = yield* makeDrawnHost;
       const debuggee = makeDebuggee();
@@ -716,9 +716,9 @@ describe("DesktopBrowserHost", () => {
       yield* settle;
       debuggee.release();
       yield* settle;
-      // The model thinks between steps; a focus-sensitive menu must not blur meanwhile.
+      // The model can think between steps, so native human input can take focus back.
       yield* TestClock.adjust("1 minute");
-      expect(debuggee.focusEmulation).toEqual([true]);
+      expect(debuggee.focusEmulation).toEqual([true, false]);
 
       yield* turn(false);
       yield* TestClock.adjust("1 minute");
