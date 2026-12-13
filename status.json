@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.17-nightly.20261213.6158",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49139427101",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.17-nightly.20261213.6171",
+  "conflicts": [
+    "apps/web/src/i18n/translations/de.json",
+    "apps/web/src/i18n/translations/en.json",
+    "apps/web/src/i18n/translations/es.json",
+    "apps/web/src/i18n/translations/fr.json",
+    "apps/web/src/i18n/translations/ja.json",
+    "apps/web/src/i18n/translations/ko.json",
+    "apps/web/src/i18n/translations/pl.json",
+    "apps/web/src/i18n/translations/pt-BR.json",
+    "apps/web/src/i18n/translations/ru.json",
+    "apps/web/src/i18n/translations/sv.json",
+    "apps/web/src/i18n/translations/zh.json"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261213.1797182312231",
   "releasedVersion": "0.1.17-nightly.20261213.1797182312231",
-  "baseCommit": "cd1232ec6c1af41e50a6945855f5a15ae6bc544a",
-  "sequence": 1797182312231,
-  "resolvedTestImports": [],
-  "candidateCommit": "5a5a80db18eeb4a33554f716ed1e4e950c9a56db",
-  "candidateVersion": "0.1.17-nightly.20261213.1797182312231",
+  "baseCommit": "5a5a80db18eeb4a33554f716ed1e4e950c9a56db",
+  "sequence": 1797187026840,
+  "conflictStage": "personal",
+  "conflictIdentity": "c5a1221c8d57a30f02de24bdd3b6efffc93bb98a90363aaac184b90baa2dcd80",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261213.6158",
+    "upstreamTag": "v0.1.17-nightly.20261213.6171",
     "pullRequests": [
       {
         "number": 50012,
