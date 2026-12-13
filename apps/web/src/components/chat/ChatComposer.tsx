@@ -2309,13 +2309,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Settings → Voice chooses Typeless, or leaves the choice unset with Typeless installed.
   const typelessVoiceAvailable = speechInput.usesTypeless && typelessVoice.state.available;
   const typelessVoiceOwnerKeyRef = useRef(composerDraftTargetKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards an external Typeless dictation when the composer changes owners or Typeless stops being the destination
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards an external Typeless dictation when the composer changes owners, is hidden, or Typeless stops being the destination
   useEffect(() => {
-    if (typelessVoiceOwnerKeyRef.current === composerDraftTargetKey && typelessVoiceAvailable)
+    if (
+      typelessVoiceOwnerKeyRef.current === composerDraftTargetKey &&
+      typelessVoiceAvailable &&
+      !hiddenThread
+    )
       return;
     typelessVoiceOwnerKeyRef.current = composerDraftTargetKey;
     void cancelTypelessVoice();
-  }, [cancelTypelessVoice, composerDraftTargetKey, typelessVoiceAvailable]);
+  }, [cancelTypelessVoice, composerDraftTargetKey, typelessVoiceAvailable, hiddenThread]);
   const typelessVoiceActive =
     typelessVoice.state.phase === "starting" ||
     typelessVoice.state.phase === "recording" ||
