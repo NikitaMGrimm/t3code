@@ -15,10 +15,10 @@
     "apps/web/src/i18n/translations/sv.json",
     "apps/web/src/i18n/translations/zh.json"
   ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261213.1797182312231",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49163275527",
   "releasedVersion": "0.1.17-nightly.20261213.1797182312231",
-  "baseCommit": "5a5a80db18eeb4a33554f716ed1e4e950c9a56db",
-  "sequence": 1797187026840,
+  "baseCommit": "f4bc6729df4f545882d93f05db4c65c2748be6da",
+  "sequence": 1797195683059,
   "conflictStage": "personal",
   "conflictIdentity": "c5a1221c8d57a30f02de24bdd3b6efffc93bb98a90363aaac184b90baa2dcd80",
   "inputs": {
