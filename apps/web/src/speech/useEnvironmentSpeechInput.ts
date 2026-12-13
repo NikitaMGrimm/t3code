@@ -38,6 +38,7 @@ import { useEnvironmentScope, usePreparedConnection } from "../state/session";
 import { useAppleSpeechLocales } from "./appleSpeech";
 import { preferredSpeechLanguages } from "./preferredSpeechLanguages";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
+import { TYPELESS_LABEL, useTypelessInstall } from "./typelessVoice";
 import { bindAudioGrant, chooseAudioDestination, useAudioChoice } from "./voiceConsent";
 import {
   IDLE_VOICE_STATE,
@@ -138,8 +139,14 @@ export function useVoiceTranscriptionDestination() {
   const grant = choice === "off" ? null : choice;
   const appleSpeechAvailable = useAppleSpeechLocales().length > 0;
   const device = hydrated && grant?.destination.kind === "device";
+  const typelessInstall = useTypelessInstall();
+  // Until another destination is chosen, an installed Typeless takes dictation on Windows.
+  const typeless =
+    hydrated &&
+    (grant?.destination.kind === "typeless" ||
+      (choice === null && typelessInstall?.available === true));
   const environmentId =
-    hydrated && grant && grant.destination.kind !== "device"
+    hydrated && grant && "environmentId" in grant.destination
       ? grant.destination.environmentId
       : null;
   const environment = useEnvironment(environmentId);
@@ -158,9 +165,12 @@ export function useVoiceTranscriptionDestination() {
     environment?.serverConfig?.environment.capabilities[
       provider ? "cloudVoiceTranscription" : "voiceTranscription"
     ] === true;
+  // Typeless records and pastes on its own, so it needs no environment, session or first-run setup.
+  const unset = hydrated && choice === null && !typeless;
   return {
-    ...(hydrated && choice === null ? { offerFirstRunSetup: true } : {}),
-    ...(hydrated && choice === null && primaryIsClientHost && primaryTranscribes
+    ...(typeless ? { typeless: true } : {}),
+    ...(unset ? { offerFirstRunSetup: true } : {}),
+    ...(unset && primaryIsClientHost && primaryTranscribes
       ? { localDefaultEnvironmentId: primaryEnvironmentId }
       : {}),
     // The chosen environment runs on this machine.
@@ -170,11 +180,13 @@ export function useVoiceTranscriptionDestination() {
     ...(provider ? { cloudProvider: provider } : {}),
     ...(model ? { cloudModel: model } : {}),
     grantId: grant?.id ?? null,
-    label: device
-      ? APPLE_SPEECH_LABEL
-      : provider && environment
-        ? gt`${{ provider: CLOUD_SPEECH_LABELS[provider] }} via ${{ environment: environment.label }}`
-        : (environment?.label ?? null),
+    label: typeless
+      ? TYPELESS_LABEL
+      : device
+        ? APPLE_SPEECH_LABEL
+        : provider && environment
+          ? gt`${{ provider: CLOUD_SPEECH_LABELS[provider] }} via ${{ environment: environment.label }}`
+          : (environment?.label ?? null),
     prepared: supported && canDictate ? connection : null,
   };
 }
@@ -624,6 +636,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     status: currentStatus,
     transcriptionEnvironmentId: destination.environmentId,
     transcriptionEnvironmentLabel: destination.label,
+    /** Typeless takes dictation instead; the editor offers its control in place of this one. */
+    usesTypeless: destination.typeless === true,
     setup: {
       ...setupState,
       setOpen: (open: boolean) => setSetup((current) => ({ ...current, open })),

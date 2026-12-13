@@ -2306,14 +2306,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const typelessVoice = useTypelessVoiceControl();
   const cancelTypelessVoice = typelessVoice.cancel;
+  // Settings → Voice chooses Typeless, or leaves the choice unset with Typeless installed.
+  const typelessVoiceAvailable = speechInput.usesTypeless && typelessVoice.state.available;
   const typelessVoiceOwnerKeyRef = useRef(composerDraftTargetKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases the external Typeless hotkey when the composer changes owners
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards an external Typeless dictation when the composer changes owners or Typeless stops being the destination
   useEffect(() => {
-    if (typelessVoiceOwnerKeyRef.current === composerDraftTargetKey) return;
+    if (typelessVoiceOwnerKeyRef.current === composerDraftTargetKey && typelessVoiceAvailable)
+      return;
     typelessVoiceOwnerKeyRef.current = composerDraftTargetKey;
     void cancelTypelessVoice();
-  }, [cancelTypelessVoice, composerDraftTargetKey]);
-  const typelessVoiceAvailable = typelessVoice.state.available;
+  }, [cancelTypelessVoice, composerDraftTargetKey, typelessVoiceAvailable]);
   const typelessVoiceActive =
     typelessVoice.state.phase === "starting" ||
     typelessVoice.state.phase === "recording" ||
@@ -2470,7 +2472,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     />
   );
   const composerSpeechAction = typelessVoiceAvailable ? (
-    <TypelessVoiceButton controller={typelessVoice} disabled={dictationDisabled} />
+    <TypelessVoiceButton
+      controller={typelessVoice}
+      disabled={dictationDisabled}
+      // Typeless pastes into whatever has focus, so the draft takes it first.
+      onBeforeStart={() => {
+        if (!composerFormRef.current?.contains(document.activeElement))
+          composerEditorRef.current?.focusAtEnd();
+      }}
+    />
   ) : (
     speechControls
   );

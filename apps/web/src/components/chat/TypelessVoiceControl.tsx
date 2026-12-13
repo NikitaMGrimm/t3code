@@ -1,13 +1,11 @@
 import { msg } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
-import type { DesktopBridge } from "@t3tools/contracts";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { m } from "~/i18n/messages";
+import { typelessVoiceBridge, useTypelessInstall } from "~/speech/typelessVoice";
 import { ComposerSpeechControls } from "./ComposerSpeechButton";
-
-type TypelessVoiceBridge = NonNullable<DesktopBridge["typelessVoice"]>;
 
 export type TypelessVoicePhase =
   | "unavailable"
@@ -24,21 +22,12 @@ export type TypelessVoiceControlState = {
   readonly error: string | null;
 };
 
-const INITIAL_STATE: TypelessVoiceControlState = {
-  available: false,
-  phase: "unavailable",
-  shortcut: null,
-  error: null,
+type Activity = {
+  readonly phase: Exclude<TypelessVoicePhase, "unavailable">;
+  readonly error: string | null;
 };
 
-function desktopTypelessVoiceBridge(): TypelessVoiceBridge | null {
-  if (typeof window === "undefined") return null;
-  return window.desktopBridge?.typelessVoice ?? null;
-}
-
-function errorState(state: TypelessVoiceControlState, message: string): TypelessVoiceControlState {
-  return { ...state, phase: "error", error: message };
-}
+const IDLE: Activity = { phase: "idle", error: null };
 
 export type TypelessVoiceController = {
   readonly state: TypelessVoiceControlState;
@@ -47,122 +36,115 @@ export type TypelessVoiceController = {
   readonly cancel: () => Promise<void>;
 };
 
+/**
+ * Drives Typeless's hands-free dictation by tapping its shortcut: one tap starts, the next
+ * finishes and pastes into the focused editor, and Escape discards. Typeless reports nothing
+ * back, so this state is T3 Code's own record of the taps it sent.
+ */
 export function useTypelessVoiceControl(): TypelessVoiceController {
-  const [state, setState] = useState(INITIAL_STATE);
-  const stateRef = useRef(state);
+  const install = useTypelessInstall();
+  const [activity, setActivity] = useState(IDLE);
+  const activityRef = useRef(activity);
   const operationRef = useRef(0);
 
-  const updateState = useStableCallback((next: TypelessVoiceControlState) => {
-    stateRef.current = next;
-    setState(next);
+  const update = useStableCallback((next: Activity) => {
+    activityRef.current = next;
+    setActivity(next);
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the installed Typeless bridge and releases its held hotkey while mounted
-  useEffect(() => {
-    const bridge = desktopTypelessVoiceBridge();
-    if (!bridge) return;
-
-    let disposed = false;
-    void bridge
-      .getState()
-      .then((result) => {
-        if (disposed) return;
-        updateState({
-          available: result.available,
-          phase: result.available ? "idle" : "unavailable",
-          shortcut: result.shortcut,
-          error: result.available ? null : m(msg("Typeless is not available on this computer.")),
-        });
-      })
-      .catch(() => {
-        if (!disposed)
-          updateState(errorState(stateRef.current, m(msg("Could not check Typeless."))));
-      });
-
-    return () => {
-      disposed = true;
-      if (stateRef.current.phase === "starting" || stateRef.current.phase === "recording") {
-        void bridge.cancel().catch(() => undefined);
-      }
-    };
-  }, [updateState]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards an external Typeless dictation that would otherwise paste after this editor unmounts
+  useEffect(
+    () => () => {
+      ++operationRef.current;
+      if (activityRef.current.phase === "recording")
+        void typelessVoiceBridge()
+          ?.cancel()
+          .catch(() => undefined);
+    },
+    [],
+  );
 
   const start = useStableCallback(async () => {
-    const bridge = desktopTypelessVoiceBridge();
-    if (
-      !bridge ||
-      stateRef.current.phase === "starting" ||
-      stateRef.current.phase === "recording"
-    ) {
-      return;
-    }
+    const bridge = typelessVoiceBridge();
+    const { phase } = activityRef.current;
+    if (!bridge || phase === "starting" || phase === "recording" || phase === "stopping") return;
 
     const operation = ++operationRef.current;
-    updateState({ ...stateRef.current, phase: "starting", error: null });
+    update({ phase: "starting", error: null });
     try {
       const started = await bridge.start();
       if (operation !== operationRef.current) {
         if (started) await bridge.cancel().catch(() => undefined);
         return;
       }
-      updateState(
+      update(
         started
-          ? { ...stateRef.current, phase: "recording", error: null }
-          : errorState(stateRef.current, m(msg("Typeless could not start recording."))),
+          ? { phase: "recording", error: null }
+          : { phase: "error", error: m(msg("Typeless could not start recording.")) },
       );
     } catch {
       if (operation === operationRef.current) {
-        updateState(errorState(stateRef.current, m(msg("Could not start Typeless recording."))));
+        update({ phase: "error", error: m(msg("Could not start Typeless recording.")) });
       }
     }
   });
 
   const stop = useStableCallback(async () => {
-    const bridge = desktopTypelessVoiceBridge();
-    if (!bridge || stateRef.current.phase !== "recording") return;
+    const bridge = typelessVoiceBridge();
+    if (!bridge || activityRef.current.phase !== "recording") return;
 
     const operation = ++operationRef.current;
-    updateState({ ...stateRef.current, phase: "stopping", error: null });
+    update({ phase: "stopping", error: null });
     try {
       const stopped = await bridge.stop();
       if (operation !== operationRef.current) return;
-      updateState(
-        stopped
-          ? { ...stateRef.current, phase: "idle", error: null }
-          : errorState(stateRef.current, m(msg("Typeless could not stop recording."))),
+      update(
+        stopped ? IDLE : { phase: "error", error: m(msg("Typeless could not stop recording.")) },
       );
     } catch {
       if (operation === operationRef.current) {
-        updateState(errorState(stateRef.current, m(msg("Could not stop Typeless recording."))));
+        update({ phase: "error", error: m(msg("Could not stop Typeless recording.")) });
       }
     }
   });
 
+  // A start still in flight sees the new operation and discards its own recording.
   const cancel = useStableCallback(async () => {
-    const bridge = desktopTypelessVoiceBridge();
-    if (!bridge) return;
-
+    const recording = activityRef.current.phase === "recording";
     ++operationRef.current;
-    updateState({ ...stateRef.current, phase: "idle", error: null });
-    await bridge.cancel().catch(() => undefined);
+    update(IDLE);
+    if (recording)
+      await typelessVoiceBridge()
+        ?.cancel()
+        .catch(() => undefined);
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- subscribes to Escape while Typeless owns the global shortcut
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Typeless hears Escape through its own global hook, so this only mirrors the discard
   useEffect(() => {
-    if (state.phase !== "starting" && state.phase !== "recording" && state.phase !== "stopping") {
-      return;
-    }
+    if (activity.phase !== "starting" && activity.phase !== "recording") return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      void cancel();
+      ++operationRef.current;
+      update(IDLE);
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [cancel, state.phase]);
+  }, [activity.phase, update]);
 
-  return { state, start, stop, cancel };
+  const available = install?.available === true;
+  return {
+    state: {
+      available,
+      phase: available ? activity.phase : "unavailable",
+      shortcut: install?.shortcut ?? null,
+      error: activity.error,
+    },
+    start,
+    stop,
+    cancel,
+  };
 }
 
 function typelessSpeechState(state: TypelessVoiceControlState): VoiceInputState {
@@ -185,9 +167,11 @@ function typelessSpeechState(state: TypelessVoiceControlState): VoiceInputState 
 export function TypelessVoiceButton({
   controller,
   disabled = false,
+  onBeforeStart,
 }: {
   readonly controller: TypelessVoiceController;
   readonly disabled?: boolean;
+  readonly onBeforeStart?: () => void;
 }) {
   const { state, start, stop } = controller;
   if (!state.available) return null;
@@ -198,7 +182,12 @@ export function TypelessVoiceButton({
       shortcutLabel={state.shortcut}
       joined
       disabled={disabled}
-      onStart={() => start()}
+      // Typeless's overlay can take focus for a moment as it starts; that is not the press ending.
+      cancelOnBlur={false}
+      onStart={() => {
+        onBeforeStart?.();
+        return start();
+      }}
       onStop={() => stop()}
       onCancel={() => void controller.cancel()}
       onSkipPostProcessing={() => undefined}

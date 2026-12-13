@@ -85,6 +85,11 @@ import {
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { runEnvironmentSpeech } from "../../speech/runEnvironmentSpeech";
 import {
+  refreshTypelessInstall,
+  TYPELESS_LABEL,
+  useTypelessInstall,
+} from "../../speech/typelessVoice";
+import {
   getTextGenerationModelOptionsByInstance,
   resolveAppModelSelectionState,
 } from "../../modelSelection";
@@ -142,6 +147,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 const OFF = "off";
 const UNSET = "unset";
 const DEVICE = "device";
+const TYPELESS = "typeless";
 const formatSize = (bytes: number) => `${Math.round(bytes / 1024 / 1024)} MB`;
 const SHORTCUT_MODES: Record<VoiceShortcutMode, { label: string | Msg; hint: string }> = {
   auto: {
@@ -1413,6 +1419,13 @@ export function VoiceSettingsPanel() {
   const appleSpeechLabel = appleSpeechAvailable
     ? APPLE_SPEECH_LABEL
     : gt`Apple Speech (unavailable)`;
+  const typelessInstall = useTypelessInstall();
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- rereads the Typeless install and shortcut, which change outside T3 Code, when Voice settings open
+  useEffect(() => refreshTypelessInstall(), []);
+  const typeless = destination.typeless === true;
+  const typelessLabel =
+    typelessInstall?.installed === false ? gt`Typeless (not installed)` : TYPELESS_LABEL;
+  const typelessShortcut = typelessInstall?.shortcut ?? null;
   const canManageKey = useEnvironmentScope(destination.environmentId, AuthSettingsWriteScope);
   const [pendingCloud, setPendingCloud] = useState<{
     provider: CloudSpeechProvider;
@@ -1478,15 +1491,17 @@ export function VoiceSettingsPanel() {
       })),
     }));
   const cloudChoices = cloudGroups.flatMap((group) => group.choices);
-  const destinationValue = destination.device
-    ? DEVICE
-    : destination.cloudProvider
-      ? JSON.stringify(["cloud", destination.environmentId, destination.cloudProvider])
-      : destination.environmentId
-        ? JSON.stringify(["environment", destination.environmentId])
-        : destination.offerFirstRunSetup
-          ? UNSET
-          : OFF;
+  const destinationValue = typeless
+    ? TYPELESS
+    : destination.device
+      ? DEVICE
+      : destination.cloudProvider
+        ? JSON.stringify(["cloud", destination.environmentId, destination.cloudProvider])
+        : destination.environmentId
+          ? JSON.stringify(["environment", destination.environmentId])
+          : destination.offerFirstRunSetup
+            ? UNSET
+            : OFF;
   const cloudEnvironment = environments.find(
     (env) => env.environmentId === pendingCloud?.environmentId,
   );
@@ -1537,6 +1552,23 @@ export function VoiceSettingsPanel() {
         "speech-post-processing-model":
           cleanupEnabled && settingsScope ? undefined : "speech-post-processing",
         "speech-correction-word": cleanupEnabled ? undefined : "speech-post-processing",
+        // Typeless keeps its own microphone, dictionary, and cleanup.
+        ...(typeless
+          ? Object.fromEntries(
+              [
+                "speech-dictionary",
+                "speech-post-processing",
+                "speech-post-processing-model",
+                "speech-correction-word",
+                "voice-microphone",
+                "microphone-test",
+                "speech-silence-filtering",
+                "remove-filler-words",
+                "voice-dictionary",
+                "speech-project-dictionary",
+              ].map((id) => [id, "voice-transcription-destination"]),
+            )
+          : {}),
       }}
     >
       <SettingsSection id="voice-transcription" title={gt`Transcription`}>
@@ -1545,11 +1577,19 @@ export function VoiceSettingsPanel() {
           devicePreference
           title={gt`Transcribe with`}
           description={
-            destination.environmentId && chosenUnsupported
-              ? gt`${{ label: chosenEnvironment.label }} can’t transcribe audio locally. Choose another destination.`
-              : destinationValue === UNSET && localDefaultEnvironment
-                ? gt`Your first dictation uses ${{ label: localDefaultEnvironment.label }}, so audio stays on this computer.`
-                : gt`Where your speech is turned into text.`
+            typeless
+              ? typelessInstall?.installed === false
+                ? gt`Typeless isn’t installed on this computer. Choose another destination.`
+                : typelessInstall?.available === false && typelessShortcut
+                  ? gt`T3 Code can’t press your Typeless shortcut ${{ shortcut: typelessShortcut }}. Pick a shortcut without Fn in Typeless.`
+                  : typelessShortcut
+                    ? gt`The mic presses your Typeless shortcut ${{ shortcut: typelessShortcut }} to start and finish hands-free dictation. Typeless transcribes and pastes the text.`
+                    : gt`The mic starts and finishes Typeless’s hands-free dictation. Typeless transcribes and pastes the text.`
+              : destination.environmentId && chosenUnsupported
+                ? gt`${{ label: chosenEnvironment.label }} can’t transcribe audio locally. Choose another destination.`
+                : destinationValue === UNSET && localDefaultEnvironment
+                  ? gt`Your first dictation uses ${{ label: localDefaultEnvironment.label }}, so audio stays on this computer.`
+                  : gt`Where your speech is turned into text.`
           }
           control={
             <div className="flex w-full min-w-0 items-center gap-1.5 @min-[32rem]/settings-row:w-auto">
@@ -1569,6 +1609,7 @@ export function VoiceSettingsPanel() {
                   const chosen = environmentChoices.find((choice) => choice.value === value);
                   if (value === OFF) chooseAudioDestination(null);
                   else if (value === DEVICE) chooseAudioDestination({ kind: "device" });
+                  else if (value === TYPELESS) chooseAudioDestination({ kind: "typeless" });
                   else if (chosen)
                     chooseAudioDestination({
                       kind: "environment",
@@ -1583,7 +1624,9 @@ export function VoiceSettingsPanel() {
                 >
                   <SelectValue>
                     <span className="flex min-w-0 items-center gap-2">
-                      {destination.device ? (
+                      {typeless ? (
+                        <AudioLinesIcon aria-hidden className="size-4" />
+                      ) : destination.device ? (
                         <LaptopIcon aria-hidden className="size-4" />
                       ) : destination.cloudProvider ? (
                         <CloudSpeechLogo provider={destination.cloudProvider} />
@@ -1594,17 +1637,19 @@ export function VoiceSettingsPanel() {
                         <MicOffIcon aria-hidden className="size-4" />
                       )}
                       <span className="truncate">
-                        {destination.device
-                          ? appleSpeechLabel
-                          : destination.cloudProvider
-                            ? CLOUD_SPEECH_LABELS[destination.cloudProvider]
-                            : destination.environmentId
-                              ? (chosenEnvironment?.label ?? gt`Chosen environment (unavailable)`)
-                              : destinationValue === UNSET && localDefaultEnvironment
-                                ? localDefaultEnvironment.label
-                                : destination.offerFirstRunSetup
-                                  ? gt`Not set`
-                                  : gt`Off`}
+                        {typeless
+                          ? typelessLabel
+                          : destination.device
+                            ? appleSpeechLabel
+                            : destination.cloudProvider
+                              ? CLOUD_SPEECH_LABELS[destination.cloudProvider]
+                              : destination.environmentId
+                                ? (chosenEnvironment?.label ?? gt`Chosen environment (unavailable)`)
+                                : destinationValue === UNSET && localDefaultEnvironment
+                                  ? localDefaultEnvironment.label
+                                  : destination.offerFirstRunSetup
+                                    ? gt`Not set`
+                                    : gt`Off`}
                         {destination.cloudProvider && (
                           <span className="text-muted-foreground">
                             {" via "}
@@ -1631,6 +1676,19 @@ export function VoiceSettingsPanel() {
                         <span className="flex items-center gap-2">
                           <LaptopIcon aria-hidden className="size-4" />
                           {appleSpeechLabel}
+                        </span>
+                      </SelectItem>
+                    </SelectGroup>
+                  )}
+                  {(typelessInstall?.installed || typeless) && (
+                    <SelectGroup>
+                      <SelectGroupLabel>
+                        <T>On this PC</T>
+                      </SelectGroupLabel>
+                      <SelectItem value={TYPELESS}>
+                        <span className="flex items-center gap-2">
+                          <AudioLinesIcon aria-hidden className="size-4" />
+                          {typelessLabel}
                         </span>
                       </SelectItem>
                     </SelectGroup>
@@ -1739,7 +1797,7 @@ export function VoiceSettingsPanel() {
             catalog={catalog}
           />
         ) : null}
-        {!destination.cloudProvider && !destination.device && catalog.loading ? (
+        {!destination.cloudProvider && !destination.device && !typeless && catalog.loading ? (
           <SettingsRow
             title={gt`Language`}
             description={gt`Checking which languages the model supports…`}
@@ -1779,67 +1837,75 @@ export function VoiceSettingsPanel() {
             }
           />
         )}
-        <SettingsRow
-          {...setting("speech-dictionary")}
-          title={gt`Your dictionary`}
-          description={gt`Names and terms to spell your way, saved on this device.`}
-        >
-          <div className="mt-3 pb-2">
-            <DictionaryEditor
-              label="dictionary"
-              words={settings.speechCustomWords}
-              onChange={(words) => void updateClientSettings({ speechCustomWords: words })}
-            />
-          </div>
-        </SettingsRow>
-        <SettingsRow
-          {...setting("speech-post-processing")}
-          title={gt`Clean up transcripts`}
-          description={gt`Off by default. Sends the transcript and nearby draft text, never audio, to the cleanup model.`}
-          control={
-            <Switch
-              aria-label={gt`Clean up transcripts`}
-              checked={cleanupEnabled}
-              onCheckedChange={chooseTranscriptCleanup}
-            />
-          }
-        />
-        <AdvancedSettings targetIds={advancedTargetIds} keepsState>
-          <AdvancedGroup id="voice-input" title={gt`Microphone`}>
+        {typeless ? null : (
+          <>
             <SettingsRow
-              {...setting("voice-microphone")}
-              title={gt`Microphone`}
-              description={gt`Voice input uses the first connected microphone in this list.`}
-              control={
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      aria-label={gt`Refresh microphones`}
-                      onClick={() => void refreshMicrophones()}
-                    >
-                      <RefreshCwIcon />
-                    </Button>
-                  }
-                  label={
-                    <>
-                      <T>Refresh microphones</T>
-                    </>
-                  }
-                />
-              }
+              {...setting("speech-dictionary")}
+              title={gt`Your dictionary`}
+              description={gt`Names and terms to spell your way, saved on this device.`}
             >
               <div className="mt-3 pb-2">
-                <MicrophoneOrderList order={order} devices={microphones} />
+                <DictionaryEditor
+                  label="dictionary"
+                  words={settings.speechCustomWords}
+                  onChange={(words) => void updateClientSettings({ speechCustomWords: words })}
+                />
               </div>
             </SettingsRow>
-            <MicrophoneTest
-              key={selectedMicrophone}
-              microphoneId={selectedMicrophone}
-              onMicrophoneAccess={() => void refreshMicrophones()}
+            <SettingsRow
+              {...setting("speech-post-processing")}
+              title={gt`Clean up transcripts`}
+              description={gt`Off by default. Sends the transcript and nearby draft text, never audio, to the cleanup model.`}
+              control={
+                <Switch
+                  aria-label={gt`Clean up transcripts`}
+                  checked={cleanupEnabled}
+                  onCheckedChange={chooseTranscriptCleanup}
+                />
+              }
             />
+          </>
+        )}
+        <AdvancedSettings targetIds={advancedTargetIds} keepsState>
+          <AdvancedGroup id="voice-input" title={gt`Microphone`}>
+            {typeless ? null : (
+              <>
+                <SettingsRow
+                  {...setting("voice-microphone")}
+                  title={gt`Microphone`}
+                  description={gt`Voice input uses the first connected microphone in this list.`}
+                  control={
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label={gt`Refresh microphones`}
+                          onClick={() => void refreshMicrophones()}
+                        >
+                          <RefreshCwIcon />
+                        </Button>
+                      }
+                      label={
+                        <>
+                          <T>Refresh microphones</T>
+                        </>
+                      }
+                    />
+                  }
+                >
+                  <div className="mt-3 pb-2">
+                    <MicrophoneOrderList order={order} devices={microphones} />
+                  </div>
+                </SettingsRow>
+                <MicrophoneTest
+                  key={selectedMicrophone}
+                  microphoneId={selectedMicrophone}
+                  onMicrophoneAccess={() => void refreshMicrophones()}
+                />
+              </>
+            )}
             <SettingsRow
               {...setting("dictation-shortcut-mode")}
               title={gt`Dictation shortcut`}
@@ -1873,64 +1939,66 @@ export function VoiceSettingsPanel() {
               }
             />
           </AdvancedGroup>
-          <AdvancedGroup title={gt`Recognition`}>
-            {model?.supportsTranslation ? (
+          {typeless ? null : (
+            <AdvancedGroup title={gt`Recognition`}>
+              {model?.supportsTranslation ? (
+                <SettingsRow
+                  title={gt`Translate to English`}
+                  description={gt`Speak any language and get English text.`}
+                  control={
+                    <Switch
+                      aria-label={gt`Translate to English`}
+                      checked={settings.speechTranslateToEnglish}
+                      onCheckedChange={(checked) =>
+                        void updateClientSettings({ speechTranslateToEnglish: checked })
+                      }
+                    />
+                  }
+                />
+              ) : null}
               <SettingsRow
-                title={gt`Translate to English`}
-                description={gt`Speak any language and get English text.`}
+                {...setting("speech-silence-filtering")}
+                title={gt`Silence filtering`}
+                description={
+                  destination.device
+                    ? gt`Apple Speech handles silence itself.`
+                    : destination.cloudProvider === "openai"
+                      ? gt`OpenAI handles silence itself.`
+                      : gt`Skip silence and background noise before transcribing.`
+                }
                 control={
                   <Switch
-                    aria-label={gt`Translate to English`}
-                    checked={settings.speechTranslateToEnglish}
+                    aria-label={gt`Silence filtering`}
+                    disabled={destination.device || destination.cloudProvider === "openai"}
+                    checked={settings.speechSilenceFiltering}
                     onCheckedChange={(checked) =>
-                      void updateClientSettings({ speechTranslateToEnglish: checked })
+                      void updateClientSettings({ speechSilenceFiltering: checked })
                     }
                   />
                 }
               />
-            ) : null}
-            <SettingsRow
-              {...setting("speech-silence-filtering")}
-              title={gt`Silence filtering`}
-              description={
-                destination.device
-                  ? gt`Apple Speech handles silence itself.`
-                  : destination.cloudProvider === "openai"
-                    ? gt`OpenAI handles silence itself.`
-                    : gt`Skip silence and background noise before transcribing.`
-              }
-              control={
-                <Switch
-                  aria-label={gt`Silence filtering`}
-                  disabled={destination.device || destination.cloudProvider === "openai"}
-                  checked={settings.speechSilenceFiltering}
-                  onCheckedChange={(checked) =>
-                    void updateClientSettings({ speechSilenceFiltering: checked })
-                  }
-                />
-              }
-            />
-            <SettingsRow
-              {...setting("remove-filler-words")}
-              title={gt`Remove filler words`}
-              description={
-                destination.device
-                  ? gt`Not available with Apple Speech.`
-                  : gt`Drop “um” and “uh” from transcripts.`
-              }
-              control={
-                <Switch
-                  aria-label={gt`Remove filler words`}
-                  disabled={destination.device}
-                  checked={settings.speechRemoveFillerWords}
-                  onCheckedChange={(checked) =>
-                    void updateClientSettings({ speechRemoveFillerWords: checked })
-                  }
-                />
-              }
-            />
-            {prepared ? <SpeechEngineRows prepared={prepared} catalog={catalog} /> : null}
-          </AdvancedGroup>
+              <SettingsRow
+                {...setting("remove-filler-words")}
+                title={gt`Remove filler words`}
+                description={
+                  destination.device
+                    ? gt`Not available with Apple Speech.`
+                    : gt`Drop “um” and “uh” from transcripts.`
+                }
+                control={
+                  <Switch
+                    aria-label={gt`Remove filler words`}
+                    disabled={destination.device}
+                    checked={settings.speechRemoveFillerWords}
+                    onCheckedChange={(checked) =>
+                      void updateClientSettings({ speechRemoveFillerWords: checked })
+                    }
+                  />
+                }
+              />
+              {prepared ? <SpeechEngineRows prepared={prepared} catalog={catalog} /> : null}
+            </AdvancedGroup>
+          )}
           {prepared && modelStatus ? (
             <AdvancedGroup title={gt`Models`}>
               <SpeechModelBrowser
@@ -1945,12 +2013,12 @@ export function VoiceSettingsPanel() {
               />
             </AdvancedGroup>
           ) : null}
-          {settingsScope !== null ? (
+          {settingsScope !== null && !typeless ? (
             <AdvancedGroup id="voice-dictionary" title={gt`Dictionary`}>
               <ProjectDictionaryRow />
             </AdvancedGroup>
           ) : null}
-          {cleanupEnabled ? (
+          {cleanupEnabled && !typeless ? (
             <AdvancedGroup title={gt`Cleanup`}>
               <SettingsRow
                 title={gt`Instructions`}

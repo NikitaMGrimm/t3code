@@ -32,6 +32,7 @@ type HeldPointer = {
   starting: Promise<void>;
   stop: () => void | Promise<void>;
   cancel: () => void;
+  cancelOnBlur: boolean;
 };
 
 let heldPointer: HeldPointer | null = null;
@@ -72,7 +73,7 @@ function beginHeldPointer(press: HeldPointer): void {
   heldPointer = press;
   window.addEventListener("pointerup", releaseHeldPointer, true);
   window.addEventListener("pointercancel", cancelHeldPointer, true);
-  window.addEventListener("blur", cancelHeldPointer);
+  if (press.cancelOnBlur) window.addEventListener("blur", cancelHeldPointer);
 }
 
 /** One short status line per phase; also mirrored into the preview annotation editor. */
@@ -146,6 +147,8 @@ type SpeechControlsProps = {
   onStart(): void | Promise<void>;
   onStop(): void | Promise<void>;
   onCancel?(): void;
+  /** False keeps a press going when the window loses focus mid-press, e.g. to an external dictation app. */
+  cancelOnBlur?: boolean | undefined;
   /** Called when the pointer or focus reaches the idle mic, so the model loads before a press. */
   onPrewarm?: (() => void) | undefined;
 };
@@ -206,6 +209,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
       starting,
       stop: props.onStop,
       cancel: props.onCancel ?? (() => undefined),
+      cancelOnBlur: props.cancelOnBlur ?? true,
     });
   };
 

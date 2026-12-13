@@ -20,15 +20,19 @@ function pointer(type: string, values: PointerEventInit = {}) {
   });
 }
 
-function controls(actions: {
-  onStart: () => void | Promise<void>;
-  onStop: () => void;
-  onCancel: () => void;
-}) {
+function controls(
+  actions: {
+    onStart: () => void | Promise<void>;
+    onStop: () => void;
+    onCancel: () => void;
+  },
+  cancelOnBlur?: boolean,
+) {
   return (
     <ComposerSpeechControls
       state={idle}
       floatingStatus
+      cancelOnBlur={cancelOnBlur}
       onStart={actions.onStart}
       onStop={actions.onStop}
       onCancel={actions.onCancel}
@@ -96,4 +100,21 @@ it("cancels a held press when the pointer is cancelled", async () => {
   expect(actions.onStart).toHaveBeenCalledOnce();
   expect(actions.onStop).not.toHaveBeenCalled();
   expect(actions.onCancel).toHaveBeenCalledOnce();
+});
+
+it("keeps a held press through a window blur when the control opts out", async () => {
+  using _settings = setMode("hold");
+  const actions = { onStart: vi.fn(async () => {}), onStop: vi.fn(), onCancel: vi.fn() };
+  await using screen = await render(controls(actions, false));
+  const button = screen.getByRole("button", { name: "Start voice input" }).element();
+
+  await act(async () => {
+    button.dispatchEvent(pointer("pointerdown"));
+    window.dispatchEvent(new FocusEvent("blur"));
+    window.dispatchEvent(pointer("pointerup"));
+    await Promise.resolve();
+  });
+
+  expect(actions.onCancel).not.toHaveBeenCalled();
+  expect(actions.onStop).toHaveBeenCalledOnce();
 });
