@@ -68,15 +68,27 @@ let windowsForegroundApiPromise: Promise<WindowsForegroundApi> | undefined;
 
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
 const INPUT_KEYBOARD = 1;
+const KEYEVENTF_EXTENDEDKEY = 0x0001;
 const KEYEVENTF_KEYUP = 0x0002;
+const MAPVK_VK_TO_VSC = 0;
 const WINDOWS_INPUT_SIZE = 40;
+// Keys whose scan code carries the E0 prefix; low-level hooks such as Typeless's read this flag.
+const EXTENDED_VIRTUAL_KEYS = new Set([
+  0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2c, 0x2d, 0x2e, 0x5b, 0x5c, 0x5d, 0x6f, 0x90,
+  0xa3, 0xa5,
+]);
 
 /** Build the x64 INPUT layout used by user32.SendInput. */
-export function createKeyboardInput(virtualKey: number, keyUp: boolean): Buffer {
+export function createKeyboardInput(virtualKey: number, keyUp: boolean, scanCode = 0): Buffer {
   const input = Buffer.alloc(WINDOWS_INPUT_SIZE);
   input.writeUInt32LE(INPUT_KEYBOARD, 0);
   input.writeUInt16LE(virtualKey, 8);
-  input.writeUInt32LE(keyUp ? KEYEVENTF_KEYUP : 0, 12);
+  input.writeUInt16LE(scanCode & 0xff, 10);
+  input.writeUInt32LE(
+    (keyUp ? KEYEVENTF_KEYUP : 0) |
+      (EXTENDED_VIRTUAL_KEYS.has(virtualKey) ? KEYEVENTF_EXTENDEDKEY : 0),
+    12,
+  );
   return input;
 }
 
@@ -227,7 +239,21 @@ export function loadWindowsForegroundApi(): Promise<WindowsForegroundApi> {
           funcName: "SendInput",
           retType: DataType.U32,
           paramsType: [DataType.U32, DataType.U8Array, DataType.I32],
-          paramsValue: [1, createKeyboardInput(virtualKey, keyUp), WINDOWS_INPUT_SIZE],
+          paramsValue: [
+            1,
+            createKeyboardInput(
+              virtualKey,
+              keyUp,
+              load({
+                library: user32,
+                funcName: "MapVirtualKeyW",
+                retType: DataType.U32,
+                paramsType: [DataType.U32, DataType.U32],
+                paramsValue: [virtualKey, MAPVK_VK_TO_VSC],
+              }),
+            ),
+            WINDOWS_INPUT_SIZE,
+          ],
         }) === 1,
     } satisfies WindowsForegroundApi;
   });

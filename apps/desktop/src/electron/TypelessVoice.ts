@@ -1,23 +1,26 @@
 // oxlint-disable effecttsgo/node-builtin-import -- This desktop-only adapter reads the installed Typeless settings file.
+// oxlint-disable effecttsgo/global-timers -- A shortcut tap holds its keys briefly inside a plain IPC promise.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as Electron from "electron";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
-import { loadWindowsForegroundApi, type WindowsForegroundApi } from "./WindowsForeground.ts";
+import { type KeyboardApi, tapKeys, typelessShortcutKeys, VK_ESCAPE } from "./TypelessShortcut.ts";
+import { loadWindowsForegroundApi } from "./WindowsForeground.ts";
 
-const LEFT_CONTROL = 0xa2;
-const LEFT_WINDOWS = 0x5b;
 const DEFAULT_SHORTCUT = "LeftCtrl+LeftWin";
 
 export type TypelessVoiceState = {
+  /** Typeless's settings file exists on this Windows account. */
+  readonly installed: boolean;
+  /** Installed, and its dictation shortcut is one T3 Code can press. */
   readonly available: boolean;
   readonly shortcut: string | null;
 };
 
-let shortcutPressed = false;
-let pressedKeys: readonly number[] | null = null;
-let activeApi: WindowsForegroundApi | null = null;
+let recording = false;
+let activeApi: KeyboardApi | null = null;
+let queue: Promise<unknown> = Promise.resolve();
 
 function readShortcut(): string | null {
   if (HostProcess.Platform.defaultValue() !== "win32") return null;
@@ -44,59 +47,70 @@ function readShortcut(): string | null {
   return DEFAULT_SHORTCUT;
 }
 
-function shortcutKeys(shortcut: string): readonly number[] | null {
-  const keys = new Set(shortcut.split("+").map((key) => key.trim()));
-  if (keys.size !== 2 || !keys.has("LeftCtrl") || !keys.has("LeftWin")) return null;
-  return [LEFT_CONTROL, LEFT_WINDOWS];
-}
-
 export function getTypelessVoiceState(): TypelessVoiceState {
   const shortcut = readShortcut();
-  return { available: shortcut !== null && shortcutKeys(shortcut) !== null, shortcut };
+  return {
+    installed: shortcut !== null,
+    available: shortcut !== null && typelessShortcutKeys(shortcut) !== null,
+    shortcut,
+  };
 }
 
-async function sendShortcut(keyUp: boolean): Promise<boolean> {
-  const shortcut = readShortcut();
-  const keys = shortcut === null ? null : shortcutKeys(shortcut);
-  if (!keys) return false;
+function serialize<A>(operation: () => Promise<A>): Promise<A> {
+  const run = queue.then(operation, operation);
+  queue = run.catch(() => undefined);
+  return run;
+}
 
+async function tap(keys: readonly number[]): Promise<boolean> {
   const api = await loadWindowsForegroundApi();
-  if (!api.sendKeyboardInput) return false;
   activeApi = api;
-  const keysToRelease = pressedKeys ?? keys;
-  const orderedKeys = keyUp ? [...keysToRelease].toReversed() : [...keys];
-  for (const key of orderedKeys) {
-    if (!api.sendKeyboardInput(key, keyUp)) {
-      for (const pressedKey of [...keysToRelease].toReversed())
-        api.sendKeyboardInput(pressedKey, true);
-      shortcutPressed = false;
-      pressedKeys = null;
-      return false;
-    }
-  }
-  shortcutPressed = !keyUp;
-  pressedKeys = keyUp ? null : keys;
-  return true;
+  return tapKeys(
+    api,
+    keys,
+    (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  );
 }
 
-export async function startTypelessVoice(): Promise<boolean> {
-  if (shortcutPressed) return true;
-  return sendShortcut(false);
+function dictationKeys(): readonly number[] | null {
+  const shortcut = readShortcut();
+  return shortcut === null ? null : typelessShortcutKeys(shortcut);
 }
 
-export async function stopTypelessVoice(): Promise<boolean> {
-  if (!shortcutPressed) return true;
-  return sendShortcut(true);
+/** One tap starts Typeless's hands-free dictation. The renderer decides when, so this always taps. */
+export function startTypelessVoice(): Promise<boolean> {
+  return serialize(async () => {
+    const keys = dictationKeys();
+    if (!keys) return false;
+    recording = await tap(keys);
+    return recording;
+  });
 }
 
-export async function cancelTypelessVoice(): Promise<boolean> {
-  if (!shortcutPressed) return true;
-  return sendShortcut(true);
+/** A second tap finishes the dictation and Typeless inserts the transcript. */
+export function stopTypelessVoice(): Promise<boolean> {
+  return serialize(async () => {
+    if (!recording) return true;
+    const keys = dictationKeys();
+    if (!keys) return false;
+    recording = false;
+    return tap(keys);
+  });
+}
+
+/** Escape discards the dictation without inserting anything. */
+export function cancelTypelessVoice(): Promise<boolean> {
+  return serialize(async () => {
+    if (!recording) return true;
+    recording = false;
+    return tap([VK_ESCAPE]);
+  });
 }
 
 Electron.app.once("will-quit", () => {
-  if (!shortcutPressed || !pressedKeys || !activeApi?.sendKeyboardInput) return;
-  for (const key of [...pressedKeys].toReversed()) activeApi.sendKeyboardInput(key, true);
-  shortcutPressed = false;
-  pressedKeys = null;
+  const send = activeApi?.sendKeyboardInput;
+  if (!recording || !send) return;
+  recording = false;
+  send(VK_ESCAPE, false);
+  send(VK_ESCAPE, true);
 });

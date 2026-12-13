@@ -53,10 +53,16 @@ describe("Windows keyboard input", () => {
   });
 
   it("marks key-up INPUT records", () => {
-    const input = createKeyboardInput(0x5b, true);
+    const input = createKeyboardInput(0xa2, true, 0x1d);
 
-    assert.equal(input.readUInt16LE(8), 0x5b);
+    assert.equal(input.readUInt16LE(8), 0xa2);
+    assert.equal(input.readUInt16LE(10), 0x1d);
     assert.equal(input.readUInt32LE(12), 0x0002);
+  });
+
+  it.each([0x5b, 0x5c, 0xa3, 0xa5, 0x25])("marks virtual key %i as extended", (virtualKey) => {
+    assert.equal(createKeyboardInput(virtualKey, false).readUInt32LE(12), 0x0001);
+    assert.equal(createKeyboardInput(virtualKey, true).readUInt32LE(12), 0x0003);
   });
 });
 

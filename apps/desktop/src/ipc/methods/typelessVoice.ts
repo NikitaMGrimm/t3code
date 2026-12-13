@@ -9,6 +9,7 @@ export const getTypelessVoiceState = makeIpcMethod({
   channel: IpcChannels.TYPELESS_VOICE_GET_STATE_CHANNEL,
   payload: Schema.Void,
   result: Schema.Struct({
+    installed: Schema.Boolean,
     available: Schema.Boolean,
     shortcut: Schema.NullOr(Schema.String),
   }),

@@ -1251,7 +1251,13 @@ export interface DesktopBridge {
    */
   pasteAsText: (threadPopoutName?: string) => Promise<void>;
   typelessVoice?: {
-    getState: () => Promise<{ readonly available: boolean; readonly shortcut: string | null }>;
+    getState: () => Promise<{
+      /** Typeless is installed for this Windows account. */
+      readonly installed: boolean;
+      /** Installed, and T3 Code can press its dictation shortcut. */
+      readonly available: boolean;
+      readonly shortcut: string | null;
+    }>;
     start: () => Promise<boolean>;
     stop: () => Promise<boolean>;
     cancel: () => Promise<boolean>;
