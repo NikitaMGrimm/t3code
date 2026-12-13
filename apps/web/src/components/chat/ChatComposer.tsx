@@ -2304,7 +2304,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
     },
   });
-  const typelessVoice = useTypelessVoiceControl();
+  const typelessVoice = useTypelessVoiceControl({
+    enabled: speechInput.usesTypeless,
+    shown: !hiddenThread,
+    hasFocus: () => {
+      const form = composerFormRef.current;
+      return (
+        form !== null &&
+        form.ownerDocument.hasFocus() &&
+        form.contains(form.ownerDocument.activeElement)
+      );
+    },
+  });
   const cancelTypelessVoice = typelessVoice.cancel;
   // Settings → Voice chooses Typeless, or leaves the choice unset with Typeless installed.
   const typelessVoiceAvailable = speechInput.usesTypeless && typelessVoice.state.available;

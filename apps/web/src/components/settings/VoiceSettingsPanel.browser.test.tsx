@@ -613,9 +613,11 @@ it("uses an installed Typeless only until another destination is chosen", async 
   using _bridge = stubGlobal("desktopBridge", {
     typelessVoice: {
       getState: async () => ({ installed: true, available: true, shortcut: "LeftCtrl+LeftWin" }),
-      start: async () => true,
+      start: async () => null,
       stop: async () => true,
       cancel: async () => true,
+      getActivity: async () => ({ phase: "idle", sessionId: null, origin: null, ended: null }),
+      onActivity: () => () => undefined,
     },
   });
   await using screen = await render(

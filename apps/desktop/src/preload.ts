@@ -7,12 +7,15 @@ import type {
   DesktopPreviewRecordingInputEvent,
   DesktopPreviewTabState,
   DesktopSnapShotEvent,
+  TypelessVoiceActivity,
 } from "@t3tools/contracts";
 import { exposeClerkBridge } from "@clerk/electron/preload";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+
+let typelessActivityListeners = 0;
 
 declare const __T3CODE_BUILD_CONNECT_CONFIG__: NonNullable<DesktopBridge["connectConfig"]> | null;
 
@@ -313,7 +316,23 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     getState: () => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_GET_STATE_CHANNEL),
     start: () => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_START_CHANNEL),
     stop: () => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_STOP_CHANNEL),
-    cancel: () => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_CANCEL_CHANNEL),
+    cancel: (options) => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_CANCEL_CHANNEL, options),
+    getActivity: () => ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_GET_ACTIVITY_CHANNEL),
+    onActivity: (listener) => {
+      const wrappedListener = (_event: Electron.IpcRendererEvent, activity: unknown) => {
+        listener(activity as TypelessVoiceActivity);
+      };
+      ipcRenderer.on(IpcChannels.TYPELESS_VOICE_ACTIVITY_CHANNEL, wrappedListener);
+      if (typelessActivityListeners++ === 0) {
+        void ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_WATCH_CHANNEL, true);
+      }
+      return () => {
+        ipcRenderer.removeListener(IpcChannels.TYPELESS_VOICE_ACTIVITY_CHANNEL, wrappedListener);
+        if (--typelessActivityListeners === 0) {
+          void ipcRenderer.invoke(IpcChannels.TYPELESS_VOICE_WATCH_CHANNEL, false);
+        }
+      };
+    },
   },
   onMenuAction: (listener) => {
     const wrappedListener = (_event: Electron.IpcRendererEvent, action: unknown) => {

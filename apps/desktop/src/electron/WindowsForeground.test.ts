@@ -39,6 +39,10 @@ function makeApi(input: {
     ),
     setForegroundWindow: vi.fn(() => input.activated ?? true),
     sendKeyboardInput: vi.fn(() => true),
+    findTopLevelWindow: vi.fn(() => 0n),
+    isWindow: vi.fn(() => true),
+    isWindowVisible: vi.fn(() => true),
+    getWindowExStyle: vi.fn(() => 0),
   } satisfies WindowsForegroundApi;
 }
 
