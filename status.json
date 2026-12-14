@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261214.6233",
+  "upstreamTag": "v0.1.17-nightly.20261214.6235",
   "conflicts": [
     "apps/server/src/orchestration-v2/Adapters/AntigravityAdapter.test.ts",
     "apps/web/src/i18n/translations/de.json",
@@ -19,11 +19,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261214.1797268959214",
   "releasedVersion": "0.1.17-nightly.20261214.1797268959214",
   "baseCommit": "79559606191cc1b942e1bdd1c891a261cbb05501",
-  "sequence": 1797280716333,
+  "sequence": 1797282356397,
   "conflictStage": "personal",
   "conflictIdentity": "acc58d9110f6a14f7479c686393b45081a4cb2154edf28ddd08911843e75910f",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261214.6233",
+    "upstreamTag": "v0.1.17-nightly.20261214.6235",
     "pullRequests": [
       {
         "number": 50012,
