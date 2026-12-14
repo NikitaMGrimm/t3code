@@ -1,8 +1,20 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261213.6171",
+  "upstreamTag": "v0.1.17-nightly.20261214.6183",
   "conflicts": [
+    "apps/desktop/src/i18n/translations/de.json",
+    "apps/desktop/src/i18n/translations/en.json",
+    "apps/desktop/src/i18n/translations/es.json",
+    "apps/desktop/src/i18n/translations/fr.json",
+    "apps/desktop/src/i18n/translations/ja.json",
+    "apps/desktop/src/i18n/translations/ko.json",
+    "apps/desktop/src/i18n/translations/pl.json",
+    "apps/desktop/src/i18n/translations/pt-BR.json",
+    "apps/desktop/src/i18n/translations/ru.json",
+    "apps/desktop/src/i18n/translations/sv.json",
+    "apps/desktop/src/i18n/translations/zh.json",
+    "apps/web/src/components/SlowRpcRequestToastCoordinator.tsx",
     "apps/web/src/i18n/translations/de.json",
     "apps/web/src/i18n/translations/en.json",
     "apps/web/src/i18n/translations/es.json",
@@ -15,14 +27,14 @@
     "apps/web/src/i18n/translations/sv.json",
     "apps/web/src/i18n/translations/zh.json"
   ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49163275527",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261213.1797182312231",
   "releasedVersion": "0.1.17-nightly.20261213.1797182312231",
   "baseCommit": "f4bc6729df4f545882d93f05db4c65c2748be6da",
-  "sequence": 1797195683059,
+  "sequence": 1797209964816,
   "conflictStage": "personal",
-  "conflictIdentity": "c5a1221c8d57a30f02de24bdd3b6efffc93bb98a90363aaac184b90baa2dcd80",
+  "conflictIdentity": "ed12fc0de555e55df8f295725f115fe54f7bf29fbda69ffb8228e464410993cd",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261213.6171",
+    "upstreamTag": "v0.1.17-nightly.20261214.6183",
     "pullRequests": [
       {
         "number": 50012,
