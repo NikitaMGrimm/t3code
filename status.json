@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "phase": "ready",
+  "phase": "building",
   "upstreamTag": "v0.1.17-nightly.20261214.6214",
   "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49318796072",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49346850077",
   "releasedVersion": "0.1.17-nightly.20261214.1797261207700",
-  "baseCommit": "35938a0a050694df36e2a583fa9b86521a4d3729",
-  "sequence": 1797261207700,
+  "baseCommit": "7738d70b89df27a1e1a5d320df93f655eecacedf",
+  "sequence": 1797268959214,
   "resolvedTestImports": [],
-  "candidateCommit": "4416a5955d1d637587be6fef995c43602d1fb411",
-  "candidateVersion": "0.1.17-nightly.20261214.1797261207700",
+  "candidateCommit": "79559606191cc1b942e1bdd1c891a261cbb05501",
+  "candidateVersion": "0.1.17-nightly.20261214.1797268959214",
   "inputs": {
     "upstreamTag": "v0.1.17-nightly.20261214.6214",
     "pullRequests": [
@@ -21,6 +21,11 @@
       {
         "number": 53780,
         "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
+        "baseRef": "main"
+      },
+      {
+        "number": 55930,
+        "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
         "baseRef": "main"
       }
     ],
@@ -48,6 +53,18 @@
       "baseRef": "main",
       "author": "NikitaMGrimm",
       "url": "https://github.com/pingdotgg/t3code/pull/53780",
+      "headRepository": "NikitaMGrimm/t3code",
+      "baseRepository": "pingdotgg/t3code"
+    },
+    {
+      "number": 55930,
+      "title": "fix(web): Windows paths in replies from a Linux host stay text instead of broken file chips",
+      "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
+      "baseSha": "7c907c5fc03449a9b928e803519a87a5479a0788",
+      "headRef": "fix/foreign-os-file-links",
+      "baseRef": "main",
+      "author": "NikitaMGrimm",
+      "url": "https://github.com/pingdotgg/t3code/pull/55930",
       "headRepository": "NikitaMGrimm/t3code",
       "baseRepository": "pingdotgg/t3code"
     }
