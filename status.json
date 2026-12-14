@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261214.6195",
+  "upstreamTag": "v0.1.17-nightly.20261214.6214",
   "conflicts": [
     "apps/desktop/src/i18n/translations/de.json",
     "apps/desktop/src/i18n/translations/en.json",
@@ -34,11 +34,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261213.1797182312231",
   "releasedVersion": "0.1.17-nightly.20261213.1797182312231",
   "baseCommit": "2d694ac0c344545016e5fc6525984200201d4473",
-  "sequence": 1797234655392,
+  "sequence": 1797256832051,
   "conflictStage": "personal",
-  "conflictIdentity": "027d35547523c59cadbdfef315a6a5e55dc033e273f30efbb8ce42dc540e9f7a",
+  "conflictIdentity": "578cba8932ece4473e592457858076b457d9dba5ea50524d93b338707f4cd509",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261214.6195",
+    "upstreamTag": "v0.1.17-nightly.20261214.6214",
     "pullRequests": [
       {
         "number": 50012,
