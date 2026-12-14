@@ -1558,7 +1558,8 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     const handleHumanInput = Effect.fn("PreviewManager.handleHumanInput")(function* (
       rawSignal?: unknown,
     ) {
-      if (!listening) return;
+      // Dropped before any state change: a flip the server never hears would swallow a real press.
+      if (!listening || browserHost.deliversAgentInput(wc)) return;
       humanInputDeadline = (yield* currentMillis) + 750;
       if (!humanInputWorker) {
         humanInputWorker = true;

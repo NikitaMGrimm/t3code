@@ -1684,6 +1684,78 @@ describe("PreviewManager", () => {
       }).pipe(Effect.provide(managerLayer()), Effect.scoped),
   );
 
+  effectIt.effect("does not take a server tab from the agent for the agent's own keys", () =>
+    Effect.gen(function* () {
+      const host = yield* DesktopBrowserHost.DesktopBrowserHost;
+      const serverTab = { threadId: "thread-1", tabId: "server-tab-1" };
+      let humanInput: ((input: unknown) => void) | undefined;
+      const agentKey = Promise.withResolvers<unknown>();
+      const keySent = Promise.withResolvers<void>();
+      const contents = Object.assign(
+        makeTestPreviewWebContents(async () => {
+          throw new Error("unused");
+        }, 42),
+        { isDevToolsOpened: () => false, getUserAgent: () => "Electron", focusedFrame: {} },
+      );
+      contents.ipc.on = (channel, callback) => {
+        if (channel === "preview:human-input")
+          humanInput = (input) => callback({} as Electron.IpcMainEvent, input);
+        return contents.ipc;
+      };
+      contents.debugger.sendCommand = vi.fn((method: string) => {
+        if (method !== "Input.dispatchKeyEvent") return Promise.resolve(undefined);
+        keySent.resolve();
+        return agentKey.promise;
+      }) as unknown as typeof contents.debugger.sendCommand;
+      fromId.mockReturnValue(contents);
+      const manager = yield* PreviewManager.PreviewManager;
+      const controllers: string[] = [];
+      yield* manager.subscribeStateChanges((_tabId, state) =>
+        Effect.sync(() => {
+          if (controllers.at(-1) !== state.controller) controllers.push(state.controller);
+        }),
+      );
+      const attached = yield* Deferred.make<void>();
+      yield* host.events.pipe(
+        Stream.runForEach((line) =>
+          new TextDecoder().decode(line).includes('"type":"attached"')
+            ? Deferred.succeed(attached, undefined)
+            : Effect.void,
+        ),
+        Effect.forkScoped,
+      );
+      yield* manager.createTab("tab_1", { serverTab });
+      yield* manager.registerWebview("tab_1", 42);
+      yield* Deferred.await(attached);
+      const press = () => humanInput?.({ kind: "key", key: "a", code: "KeyA" });
+
+      press();
+      yield* TestClock.adjust(750);
+      expect(controllers.filter((controller) => controller !== "none")).toEqual(["human"]);
+      expect(controllers.at(-1)).toBe("none");
+
+      // CDP and Electron input reach the guest as trusted events, which its preload reports.
+      yield* host.handleCommandLine(
+        JSON.stringify({
+          type: "cdp",
+          ...serverTab,
+          message: JSON.stringify({
+            id: 1,
+            method: "Input.dispatchKeyEvent",
+            params: { type: "keyDown", key: "a" },
+            sessionId: "t3-preview-page",
+          }),
+        }),
+      );
+      yield* Effect.promise(() => keySent.promise);
+      const count = controllers.length;
+      press();
+      yield* TestClock.adjust(750);
+      expect(controllers).toHaveLength(count);
+      agentKey.resolve({});
+    }).pipe(Effect.provide(managerLayer()), Effect.scoped),
+  );
+
   effectIt.effect("reports early and subsequent load failures for the current guest", () =>
     Effect.gen(function* () {
       const host = yield* DesktopBrowserHost.DesktopBrowserHost;

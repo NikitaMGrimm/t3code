@@ -33,6 +33,8 @@ const AGENT_INPUT_COMMAND =
 /** The same commands as above, by method, for the relay's sends. */
 const AGENT_INPUT_METHOD = /^(?:Input\.|Page\.navigate$|Runtime\.(?:evaluate|callFunctionOn)$)/;
 const AGENT_INPUT_WINDOW_MS = 5_000;
+/** How long after the agent's input settles the guest's report of it may still arrive. */
+const AGENT_INPUT_ECHO_MS = 300;
 /** A viewer's pointer travelling over the stream activates nothing on the page. */
 const POINTER_TRAVEL = new Set<unknown>(["mouseMoved", "mouseWheel"]);
 /** Page-level commands whose navigation a page can block with an unsaved-changes guard. */
@@ -152,6 +154,9 @@ interface AttachedTab {
   agentInputAt: number;
   /** When the agent last drove the page with no person's input through a viewer since. */
   agentLedAt: number;
+  /** The agent's `Input.*` commands not yet answered, and when one last started or settled. */
+  agentInputs: number;
+  agentInputChangedAt: number;
   focusEmulated: boolean;
   focusChange: Promise<void> | null;
   /** The server's streamed viewer size, which the renderer gives the webview while it hides it. */
@@ -227,6 +232,8 @@ export class DesktopBrowserHost extends Context.Service<
     readonly humanStartedDownload: (source: Electron.WebContents) => boolean;
     /** Whether what the page does now follows the agent's input, not a viewer's. */
     readonly agentLedPage: (source: Electron.WebContents) => boolean;
+    /** Whether trusted input the guest reports now may be the agent's own, not a person's. */
+    readonly deliversAgentInput: (source: Electron.WebContents) => boolean;
     readonly placeDownload: (
       source: Electron.WebContents,
       item: Electron.DownloadItem,
@@ -381,6 +388,16 @@ export const make = Effect.gen(function* () {
         if (tabs.get(keyOf(tab.key)) === tab) setFocusEmulation(tab, false);
       }),
     );
+  };
+
+  /** CDP and Electron input reach the guest as trusted events, which its preload reports as a person's. */
+  const trackAgentInput = (tab: AttachedTab, work: Promise<unknown>) => {
+    tab.agentInputs += 1;
+    tab.agentInputChangedAt = performance.now();
+    return work.finally(() => {
+      tab.agentInputs -= 1;
+      tab.agentInputChangedAt = performance.now();
+    });
   };
 
   /**
@@ -669,9 +686,10 @@ export const make = Effect.gen(function* () {
             if (tab.screencasts.size > 0) return Promise.resolve({});
           }
           if (annotated(method)) return Promise.reject(new Error(ANNOTATING_MESSAGE));
+          const agentOwned = owner === undefined || !streamingOwners.has(owner);
           // A person's input through a viewer, or Playwright's own housekeeping, is not the agent's.
           if (AGENT_INPUT_METHOD.test(method)) {
-            if (owner === undefined || !streamingOwners.has(owner)) {
+            if (agentOwned) {
               tab.agentUsed = true;
               tab.agentLedAt = performance.now();
             } else if (method.startsWith("Input.") && !POINTER_TRAVEL.has(params["type"])) {
@@ -692,49 +710,51 @@ export const make = Effect.gen(function* () {
                 : paintUntilAnswered(tab, sendUnlessStale);
             return change === null ? run() : change.then(run);
           };
-          return method === "Page.captureScreenshot"
-            ? takeScreenshot(
-                tab,
-                relay,
-                () => owner === undefined || !detachedOwners.has(owner),
-                (current, held) =>
-                  held
-                    ? holdFocus(tab, owner, sessionId, () => forward(current))
-                    : forward(current),
-              ).then((result) => flattenScreenshot(result, params))
-            : method === "Page.startScreencast"
-              ? holdFocus(tab, owner, sessionId, forward).then(
-                  (result) => {
-                    if (stream) {
-                      stream.pending -= 1;
-                      stream.started = true;
-                      // A detach's stop can overtake a start still waiting on focus; nobody owns it now.
-                      if (tab.screencasts.get(owner) !== stream && tab.screencasts.size === 0) {
-                        void debuggee.sendCommand("Page.stopScreencast").catch(() => {});
+          const result =
+            method === "Page.captureScreenshot"
+              ? takeScreenshot(
+                  tab,
+                  relay,
+                  () => owner === undefined || !detachedOwners.has(owner),
+                  (current, held) =>
+                    held
+                      ? holdFocus(tab, owner, sessionId, () => forward(current))
+                      : forward(current),
+                ).then((result) => flattenScreenshot(result, params))
+              : method === "Page.startScreencast"
+                ? holdFocus(tab, owner, sessionId, forward).then(
+                    (result) => {
+                      if (stream) {
+                        stream.pending -= 1;
+                        stream.started = true;
+                        // A detach's stop can overtake a start still waiting on focus; nobody owns it now.
+                        if (tab.screencasts.get(owner) !== stream && tab.screencasts.size === 0) {
+                          void debuggee.sendCommand("Page.stopScreencast").catch(() => {});
+                        }
                       }
-                    }
-                    return result;
-                  },
-                  (cause: unknown) => {
-                    if (stream) stream.pending -= 1;
-                    // A viewer can outlive a refused start; its running or pending stream still holds it.
-                    if (
-                      stream &&
-                      !stream.started &&
-                      stream.pending === 0 &&
-                      tab.relay === relay &&
-                      tab.screencasts.get(owner) === stream
-                    ) {
-                      leaveScreencast(tab, owner);
-                    }
-                    releaseFocusWhenIdle(tab);
-                    syncPainting(tab);
-                    throw cause;
-                  },
-                )
-              : mayWaitOnFrame(tab.frameSessions, method, sessionId)
-                ? holdFocus(tab, owner, sessionId, forward)
-                : forward();
+                      return result;
+                    },
+                    (cause: unknown) => {
+                      if (stream) stream.pending -= 1;
+                      // A viewer can outlive a refused start; its running or pending stream still holds it.
+                      if (
+                        stream &&
+                        !stream.started &&
+                        stream.pending === 0 &&
+                        tab.relay === relay &&
+                        tab.screencasts.get(owner) === stream
+                      ) {
+                        leaveScreencast(tab, owner);
+                      }
+                      releaseFocusWhenIdle(tab);
+                      syncPainting(tab);
+                      throw cause;
+                    },
+                  )
+                : mayWaitOnFrame(tab.frameSessions, method, sessionId)
+                  ? holdFocus(tab, owner, sessionId, forward)
+                  : forward();
+          return agentOwned && method.startsWith("Input.") ? trackAgentInput(tab, result) : result;
         },
         sessionDetached: (owner) => {
           detachedOwners.add(owner);
@@ -859,6 +879,8 @@ export const make = Effect.gen(function* () {
       downloadCompletions: new Map(),
       agentInputAt: Number.NEGATIVE_INFINITY,
       agentLedAt: Number.NEGATIVE_INFINITY,
+      agentInputs: 0,
+      agentInputChangedAt: Number.NEGATIVE_INFINITY,
       focusEmulated: false,
       focusChange: null,
       viewerSize: null,
@@ -1045,6 +1067,14 @@ export const make = Effect.gen(function* () {
     return tab !== undefined && performance.now() - tab.agentLedAt <= AGENT_INPUT_WINDOW_MS;
   };
 
+  // A command stuck behind a dialog stops masking a person's input after the window.
+  const deliversAgentInput = (source: Electron.WebContents) => {
+    const tab = [...tabs.values()].find((candidate) => candidate.debuggee.webContents === source);
+    if (tab === undefined) return false;
+    const since = performance.now() - tab.agentInputChangedAt;
+    return since <= (tab.agentInputs > 0 ? AGENT_INPUT_WINDOW_MS : AGENT_INPUT_ECHO_MS);
+  };
+
   const announceAll = Effect.suspend(() => {
     // A new backend: the old one's turns ended without telling us.
     agentTurns.clear();
@@ -1098,6 +1128,7 @@ export const make = Effect.gen(function* () {
     placeDownload,
     humanStartedDownload,
     agentLedPage,
+    deliversAgentInput,
   });
 });
 
