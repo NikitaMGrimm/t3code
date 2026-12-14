@@ -1,42 +1,15 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.17-nightly.20261214.6214",
-  "conflicts": [
-    "apps/desktop/src/i18n/translations/de.json",
-    "apps/desktop/src/i18n/translations/en.json",
-    "apps/desktop/src/i18n/translations/es.json",
-    "apps/desktop/src/i18n/translations/fr.json",
-    "apps/desktop/src/i18n/translations/ja.json",
-    "apps/desktop/src/i18n/translations/ko.json",
-    "apps/desktop/src/i18n/translations/pl.json",
-    "apps/desktop/src/i18n/translations/pt-BR.json",
-    "apps/desktop/src/i18n/translations/ru.json",
-    "apps/desktop/src/i18n/translations/sv.json",
-    "apps/desktop/src/i18n/translations/zh.json",
-    "apps/web/src/components/SlowRpcRequestToastCoordinator.tsx",
-    "apps/web/src/components/chat/ChatComposer.tsx",
-    "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
-    "apps/web/src/i18n/translations/de.json",
-    "apps/web/src/i18n/translations/en.json",
-    "apps/web/src/i18n/translations/es.json",
-    "apps/web/src/i18n/translations/fr.json",
-    "apps/web/src/i18n/translations/ja.json",
-    "apps/web/src/i18n/translations/ko.json",
-    "apps/web/src/i18n/translations/pl.json",
-    "apps/web/src/i18n/translations/pt-BR.json",
-    "apps/web/src/i18n/translations/ru.json",
-    "apps/web/src/i18n/translations/sv.json",
-    "apps/web/src/i18n/translations/zh.json",
-    "apps/web/src/speech/useEnvironmentSpeechInput.ts",
-    "apps/web/src/speech/voiceConsent.ts"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261213.1797182312231",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49318796072",
   "releasedVersion": "0.1.17-nightly.20261213.1797182312231",
-  "baseCommit": "2d694ac0c344545016e5fc6525984200201d4473",
-  "sequence": 1797256832051,
-  "conflictStage": "personal",
-  "conflictIdentity": "578cba8932ece4473e592457858076b457d9dba5ea50524d93b338707f4cd509",
+  "baseCommit": "35938a0a050694df36e2a583fa9b86521a4d3729",
+  "sequence": 1797261207700,
+  "resolvedTestImports": [],
+  "candidateCommit": "4416a5955d1d637587be6fef995c43602d1fb411",
+  "candidateVersion": "0.1.17-nightly.20261214.1797261207700",
   "inputs": {
     "upstreamTag": "v0.1.17-nightly.20261214.6214",
     "pullRequests": [
@@ -51,7 +24,7 @@
         "baseRef": "main"
       }
     ],
-    "resolutions": "773f51253b124fb9662a0be4c9e12757d4709d12e64cc7d45a4da7e740ec1401"
+    "resolutions": "edec142bc31953f7761d4baad12379bda141115c45c72f66570364789124f847"
   },
   "pullRequests": [
     {
