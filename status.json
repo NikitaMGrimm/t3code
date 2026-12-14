@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.17-nightly.20261214.6214",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49346850077",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.17-nightly.20261214.6233",
+  "conflicts": [
+    "apps/server/src/orchestration-v2/Adapters/AntigravityAdapter.test.ts",
+    "apps/web/src/i18n/translations/de.json",
+    "apps/web/src/i18n/translations/en.json",
+    "apps/web/src/i18n/translations/es.json",
+    "apps/web/src/i18n/translations/fr.json",
+    "apps/web/src/i18n/translations/ja.json",
+    "apps/web/src/i18n/translations/ko.json",
+    "apps/web/src/i18n/translations/pl.json",
+    "apps/web/src/i18n/translations/pt-BR.json",
+    "apps/web/src/i18n/translations/ru.json",
+    "apps/web/src/i18n/translations/sv.json",
+    "apps/web/src/i18n/translations/zh.json"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261214.1797268959214",
   "releasedVersion": "0.1.17-nightly.20261214.1797268959214",
-  "baseCommit": "7738d70b89df27a1e1a5d320df93f655eecacedf",
-  "sequence": 1797268959214,
-  "resolvedTestImports": [],
-  "candidateCommit": "79559606191cc1b942e1bdd1c891a261cbb05501",
-  "candidateVersion": "0.1.17-nightly.20261214.1797268959214",
+  "baseCommit": "79559606191cc1b942e1bdd1c891a261cbb05501",
+  "sequence": 1797280716333,
+  "conflictStage": "personal",
+  "conflictIdentity": "acc58d9110f6a14f7479c686393b45081a4cb2154edf28ddd08911843e75910f",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261214.6214",
+    "upstreamTag": "v0.1.17-nightly.20261214.6233",
     "pullRequests": [
       {
         "number": 50012,
@@ -21,11 +33,6 @@
       {
         "number": 53780,
         "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
-        "baseRef": "main"
-      },
-      {
-        "number": 55930,
-        "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
         "baseRef": "main"
       }
     ],
@@ -53,18 +60,6 @@
       "baseRef": "main",
       "author": "NikitaMGrimm",
       "url": "https://github.com/pingdotgg/t3code/pull/53780",
-      "headRepository": "NikitaMGrimm/t3code",
-      "baseRepository": "pingdotgg/t3code"
-    },
-    {
-      "number": 55930,
-      "title": "fix(web): Windows paths in replies from a Linux host stay text instead of broken file chips",
-      "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
-      "baseSha": "7c907c5fc03449a9b928e803519a87a5479a0788",
-      "headRef": "fix/foreign-os-file-links",
-      "baseRef": "main",
-      "author": "NikitaMGrimm",
-      "url": "https://github.com/pingdotgg/t3code/pull/55930",
       "headRepository": "NikitaMGrimm/t3code",
       "baseRepository": "pingdotgg/t3code"
     }
