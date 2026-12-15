@@ -228,7 +228,7 @@ const RunContextSelector = memo(function RunContextSelector({
   const setEnvironmentPinned = useSetEnvironmentPinned();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const pinShortcutLabel = shortcutLabelForCommand(keybindings, "thread.pin");
-  const composerFloatingLayerProps = useComposerMenuProps();
+  const composerFloatingLayerProps = useComposerMenuProps(() => setMenuOpen(false));
   const orderedEnvironments = useOrderWhileOpen(
     availableEnvironments ?? [],
     (env) => env.environmentId,
