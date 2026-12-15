@@ -476,6 +476,58 @@ def reconcile_test_imports(checkout, path):
     return True
 
 
+TRANSLATION_CATALOG = re.compile(r"^apps/[^/]+/src/i18n/translations/[^/]+\.json$")
+
+
+def merge_json_object(base, ours, theirs):
+    """3-way merge of JSON translation catalogs; returns None on any per-key conflict."""
+    if not all(isinstance(side, dict) for side in (base, ours, theirs)):
+        return None
+    merged = dict(ours)
+    for key, value in theirs.items():
+        if key not in base:
+            if key in ours and ours[key] != value:
+                return None
+            if key not in ours:
+                merged[key] = value
+        elif value != base[key]:
+            if key not in ours:
+                return None
+            if ours[key] == base[key]:
+                merged[key] = value
+            elif ours[key] != value:
+                return None
+    for key in base:
+        if key not in theirs and key in ours:
+            if ours[key] != base[key]:
+                return None
+            del merged[key]
+    return merged
+
+
+def reconcile_translation_catalog(checkout, path):
+    """Merge non-overlapping translation catalog JSON edits so locale files never bloat resolutions.json."""
+    if not TRANSLATION_CATALOG.fullmatch(path):
+        return False
+    entries = git("ls-files", "--unmerged", "-z", "--", path, cwd=checkout).stdout.split("\0")
+    modes = [entry.split()[0] for entry in entries if entry]
+    if len(modes) != 3 or len(set(modes)) != 1 or modes[0] != "100644":
+        return False
+    try:
+        base, ours, theirs = (
+            json.loads(git("show", f":{stage}:{path}", cwd=checkout).stdout) for stage in (1, 2, 3)
+        )
+    except json.JSONDecodeError:
+        return False
+    merged = merge_json_object(base, ours, theirs)
+    if merged is None:
+        return False
+    git("rerere", "forget", "--", path, cwd=checkout, check=False)
+    (Path(checkout) / path).write_text(json.dumps(merged, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    git("add", "--", path, cwd=checkout)
+    return True
+
+
 def merge_delta(repo, base, head, keep_deleted=lambda path: False, import_tests=None):
     """Give ort an explicit merge base without importing a PR's upstream history."""
     current_tree = git("rev-parse", "HEAD^{tree}", cwd=repo).stdout.strip()
@@ -500,6 +552,8 @@ def merge_delta(repo, base, head, keep_deleted=lambda path: False, import_tests=
         if reconcile_test_imports(repo, path):
             if import_tests is not None:
                 import_tests.append(path)
+        elif reconcile_translation_catalog(repo, path):
+            continue
         else:
             remaining.append(path)
     return remaining

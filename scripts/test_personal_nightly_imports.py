@@ -24,6 +24,7 @@ class ImportConflictTests(unittest.TestCase):
 
     def commit(self, text, path):
         file = self.repo / path
+        file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text)
         nightly.git("add", path, cwd=self.repo)
         nightly.git("commit", "-m", "fixture", cwd=self.repo)
@@ -118,6 +119,35 @@ class ImportConflictTests(unittest.TestCase):
         conflicts, text = self.merge(base, ours, theirs)
         self.assertEqual(conflicts, ['example.test.ts'])
         self.assertIn('<<<<<<<', text)
+
+    def test_reconciles_non_overlapping_translation_catalog_edits_without_rerere(self):
+        path = "apps/web/src/i18n/translations/en.json"
+        base = json.dumps({"keep": "Keep", "edit": "Old", "drop": "Drop"}, indent=2) + "\n"
+        ours = json.dumps({"keep": "Keep", "edit": "Old", "drop": "Drop", "upstream": "Upstream"}, indent=2) + "\n"
+        theirs = json.dumps({"keep": "Keep", "edit": "New", "personal": "Personal"}, indent=2) + "\n"
+        conflicts, text = self.merge(base, ours, theirs, path=path)
+        self.assertEqual(conflicts, [])
+        self.assertEqual(json.loads(text), {"keep": "Keep", "edit": "New", "upstream": "Upstream", "personal": "Personal"})
+        self.assertEqual(nightly.git("diff", "--name-only", "--diff-filter=U", cwd=self.repo).stdout, "")
+        self.assertEqual(nightly.record_resolutions(self.repo, {}), {})
+
+    def test_leaves_conflicting_translation_key_edits_for_manual_resolution(self):
+        path = "apps/web/src/i18n/translations/en.json"
+        base = json.dumps({"shared": "Base"}, indent=2) + "\n"
+        ours = json.dumps({"shared": "Ours"}, indent=2) + "\n"
+        theirs = json.dumps({"shared": "Theirs"}, indent=2) + "\n"
+        conflicts, text = self.merge(base, ours, theirs, path=path)
+        self.assertEqual(conflicts, [path])
+        self.assertIn("<<<<<<<", text)
+
+    def test_non_translation_json_files_still_require_manual_resolution(self):
+        path = "apps/web/src/config.json"
+        base = json.dumps({"a": "1"}, indent=2) + "\n"
+        ours = json.dumps({"a": "1", "b": "2"}, indent=2) + "\n"
+        theirs = json.dumps({"a": "1", "c": "3"}, indent=2) + "\n"
+        conflicts, text = self.merge(base, ours, theirs, path=path)
+        self.assertEqual(conflicts, [path])
+        self.assertIn("<<<<<<<", text)
 
     def test_import_text_inside_a_template_literal_is_not_treated_as_imports(self):
         base = 'const template = `\nimport { common } from "x";\n`;\n'
