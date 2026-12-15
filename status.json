@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261215.6253",
+  "upstreamTag": "v0.1.17-nightly.20261215.6275",
   "conflicts": [
     "apps/web/src/components/chat/composerEventScope.ts"
   ],
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261214.1797268959214",
   "releasedVersion": "0.1.17-nightly.20261214.1797268959214",
   "baseCommit": "4d27605bcea163d3ae9fa85601b94c81bf40e394",
-  "sequence": 1797306236354,
+  "sequence": 1797345230975,
   "conflictPullRequest": 50012,
   "conflictStage": "pull_request",
   "conflictIdentity": "a0f3af6b97e8c6ad86cc226d852a291e7fe6761ee5364c4482d7e8b4b803e742",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261215.6253",
+    "upstreamTag": "v0.1.17-nightly.20261215.6275",
     "pullRequests": [
       {
         "number": 50012,
