@@ -5,7 +5,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import type { Browser, BrowserContext, CDPSession, Cookie } from "playwright-core";
+import type { Browser, BrowserContext, BrowserType, CDPSession, Cookie } from "playwright-core";
 
 import { sandboxDisabled } from "./PreviewBrowserHost.ts";
 import { passkeyRelayArguments, writePasskeyRelayExtension } from "./ServerBrowserPasskeyRelay.ts";
@@ -82,6 +82,8 @@ interface Options {
   /** Closes the shared browser once it holds no context, and a profile once it has no page, for this long. */
   readonly idleBrowserMs?: number;
   readonly onContextClose?: (context: BrowserContext) => void;
+  readonly browserType?: Pick<BrowserType, "launch" | "launchPersistentContext">;
+  readonly fs?: Pick<typeof NodeFSP, "mkdir" | "rm">;
 }
 
 const UA_PLATFORMS: Partial<Record<NodeJS.Platform, string>> = {
@@ -168,6 +170,14 @@ export class ServerBrowserContexts {
     this.options = options;
   }
 
+  private chromium() {
+    return this.options.browserType ?? loadPlaywright().chromium;
+  }
+
+  private fs() {
+    return this.options.fs ?? NodeFSP;
+  }
+
   private async launchOptions() {
     const executable = await this.options.executable();
     const env = this.options.env ?? process.env;
@@ -208,7 +218,7 @@ export class ServerBrowserContexts {
   private sharedBrowser() {
     if (!this.browser) {
       const launched = this.launchOptions().then(async ({ executable, ...options }) => {
-        const { chromium } = loadPlaywright();
+        const chromium = this.chromium();
         const browser = await this.launch(executable, (executablePath) =>
           chromium.launch({ ...options, executablePath }),
         );
@@ -331,13 +341,13 @@ export class ServerBrowserContexts {
     const contextOptions = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 };
     if (!persistent) return this.sharedContext(contextOptions);
     const directory = this.profileDirectory(profileId);
-    await NodeFSP.mkdir(directory, { recursive: true });
+    await this.fs().mkdir(directory, { recursive: true });
     // An unreadable or invalid route stops the launch rather than opening the profile unrouted.
     const route = await this.profileRoute(profileId);
     const { executable, args, ignoreDefaultArgs, ...options } = await this.launchOptions();
     const relayDir = this.options.passkeyRelayDir;
     if (relayDir !== undefined) await writePasskeyRelayExtension(relayDir);
-    const { chromium } = loadPlaywright();
+    const chromium = this.chromium();
     const context = await this.launch(executable, (executablePath) =>
       chromium.launchPersistentContext(directory, {
         ...options,
@@ -413,7 +423,7 @@ export class ServerBrowserContexts {
     if (existing && this.wipes.has(existing)) return existing;
     const clearing = this.retireProfile(key, undefined, async () => {
       this.sessionCookies.delete(key);
-      await NodeFSP.rm(this.profileDirectory(profileId), { recursive: true, force: true });
+      await this.fs().rm(this.profileDirectory(profileId), { recursive: true, force: true });
     });
     this.wipes.add(clearing);
     return clearing;

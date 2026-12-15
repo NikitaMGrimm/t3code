@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 import { useComposerHandleContext } from "../../composerHandleContext";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useOwnerWindow } from "../../lib/ownerWindow";
 import { isMacPlatform } from "../../lib/utils";
 import {
   COMPOSER_PASTE_PASSTHROUGH_ATTRIBUTE,
@@ -26,6 +27,7 @@ export const composerFloatingLayerProps = {
 export function useComposerMenuProps(close?: () => void) {
   const composerRef = useComposerHandleContext();
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
+  const ownerDocument = useOwnerWindow().document;
   const pasteAsText = useRef<{ target: EventTarget; until: number } | null>(null);
   if (!composerRef) return { ...composerFloatingLayerProps, finalFocus: undefined };
 
@@ -35,20 +37,25 @@ export function useComposerMenuProps(close?: () => void) {
     finalFocus: isCoarsePointer
       ? undefined
       : (closeType: string) => {
-          const activeElement = document.activeElement;
+          const activeElement = ownerDocument.activeElement;
           // A pointer toggle on the trigger leaves focus on it. A trigger that
           // just opened its own picker keeps focus.
           const pointerClosedOnControl =
             closeType !== "keyboard" &&
             isComposerControl(activeElement) &&
             activeElement?.getAttribute("aria-expanded") !== "true";
-          if (activeElement === document.body || isInsideComposerFloatingLayer(activeElement)) {
+          if (
+            activeElement === ownerDocument.body ||
+            isInsideComposerFloatingLayer(activeElement)
+          ) {
             composerRef.current?.restoreFocus();
           } else if (pointerClosedOnControl) {
             // This runs mid-commit, and React refocuses a still-mounted trigger
             // after the commit, so the move waits for it.
             queueMicrotask(() => {
-              if (document.activeElement === activeElement) composerRef.current?.restoreFocus();
+              if (ownerDocument.activeElement === activeElement) {
+                composerRef.current?.restoreFocus();
+              }
             });
           }
           return false;
@@ -141,7 +148,7 @@ export function focusRequestedPermission(open: boolean, trigger: HTMLElement | n
 /** Focuses the checked permission in the menu this trigger opened. */
 export function focusCheckedPermission(trigger: HTMLElement | null): void {
   const popupId = trigger?.getAttribute("aria-controls");
-  const popup = popupId ? document.getElementById(popupId) : null;
+  const popup = trigger && popupId ? trigger.ownerDocument.getElementById(popupId) : null;
   popup
     ?.querySelector<HTMLElement>("[data-composer-permissions] [aria-checked='true']")
     ?.focus({ preventScroll: true });

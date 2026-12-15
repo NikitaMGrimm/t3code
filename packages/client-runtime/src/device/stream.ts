@@ -12,7 +12,7 @@ import { createCanvasFrameSink, type DeviceFrameSink } from "./frame.ts";
 import { createIphoneXStream } from "./iphoneXStream.ts";
 import { type DeviceHubAccess, withDeviceHubQuery } from "./hubAccess.ts";
 import type { DevicePlatform } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
+import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
 export type DeviceStreamStatus = "connecting" | "streaming" | "error";
@@ -421,7 +421,7 @@ export function createDeviceStreamClient(
   target: DeviceStreamTarget,
   output: HTMLCanvasElement | DeviceFrameSink,
   events: DeviceStreamEvents,
-  resolve: M = mFallback,
+  resolve: M = mSource,
 ): DeviceStreamClient {
   const { access, platform, deviceId } = target;
   const sink = "present" in output ? output : createCanvasFrameSink(output);
