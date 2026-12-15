@@ -191,7 +191,8 @@ import {
   ComposerSpeechControls,
   ComposerSpeechNotice,
 } from "./ComposerSpeechButton";
-import { TypelessVoiceButton, useTypelessVoiceControl } from "./TypelessVoiceControl";
+import { TypelessVoiceButton } from "./TypelessVoiceControl";
+import { useTypelessInstall } from "../../speech/typelessVoice";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { shortcutLabelForCommand, type ShortcutMatchContext } from "../../keybindings";
 import {
@@ -2329,38 +2330,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
     },
   });
-  const typelessVoice = useTypelessVoiceControl({
-    enabled: speechInput.usesTypeless,
-    shown: !hiddenThread,
-    hasFocus: () => {
-      const form = composerFormRef.current;
-      return (
-        form !== null &&
-        form.ownerDocument.hasFocus() &&
-        form.contains(form.ownerDocument.activeElement)
-      );
-    },
-  });
-  const cancelTypelessVoice = typelessVoice.cancel;
+  const typelessInstall = useTypelessInstall();
   // Settings → Voice chooses Typeless, or leaves the choice unset with Typeless installed.
-  const typelessVoiceAvailable = speechInput.usesTypeless && typelessVoice.state.available;
-  const typelessVoiceOwnerKeyRef = useRef(composerDraftTargetKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- discards an external Typeless dictation when the composer changes owners, is hidden, or Typeless stops being the destination
-  useEffect(() => {
-    if (
-      typelessVoiceOwnerKeyRef.current === composerDraftTargetKey &&
-      typelessVoiceAvailable &&
-      !hiddenThread
-    )
-      return;
-    typelessVoiceOwnerKeyRef.current = composerDraftTargetKey;
-    void cancelTypelessVoice();
-  }, [cancelTypelessVoice, composerDraftTargetKey, typelessVoiceAvailable, hiddenThread]);
-  const typelessVoiceActive =
-    typelessVoice.state.phase === "starting" ||
-    typelessVoice.state.phase === "recording" ||
-    typelessVoice.state.phase === "stopping";
-  const isTypelessVoiceActive = useEffectEvent(() => typelessVoiceActive);
+  const typelessVoiceAvailable = speechInput.usesTypeless && typelessInstall?.available === true;
   const { blocksSubmission: voiceInputActive, submitAfterDictation } = speechInput;
   // Another question in the same card may still be recording or transcribing while on the last question.
   const otherQuestionVoiceActive =
@@ -2426,11 +2398,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   // The pending Submit button follows the answer's own blockers, matching submitComposer.
   const primaryActionSendDisabledReason =
-    (typelessVoiceActive
-      ? gt`Finish Typeless dictation first`
-      : activePendingProgress
-        ? attachmentBlockReason
-        : sendDisabledReason) ?? (speechInput.preparing ? gt`Preparing voice input` : null);
+    (activePendingProgress ? attachmentBlockReason : sendDisabledReason) ??
+    (speechInput.preparing ? gt`Preparing voice input` : null);
   const primaryActionEnvironmentUnavailable =
     environmentUnavailable !== null ||
     (!activePendingProgress && (noProviderAvailable || projectSelectionRequired));
@@ -2519,10 +2488,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     ) : null;
   const composerSpeechAction = typelessVoiceAvailable ? (
     <TypelessVoiceButton
-      controller={typelessVoice}
+      shortcut={typelessInstall?.shortcut ?? null}
       disabled={dictationDisabled}
       // Typeless pastes into whatever has focus, so the draft takes it first.
-      onBeforeStart={() => {
+      onBeforeTrigger={() => {
         if (!composerFormRef.current?.contains(document.activeElement))
           composerEditorRef.current?.focusAtEnd();
       }}
@@ -2795,10 +2764,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       readonly ctrlEnter?: boolean;
     },
   ) => {
-    if (isTypelessVoiceActive()) {
-      event?.preventDefault();
-      return false;
-    }
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;

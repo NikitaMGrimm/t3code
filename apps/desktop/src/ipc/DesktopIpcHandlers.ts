@@ -101,14 +101,7 @@ import {
   uninstallCliCommand,
   addCliCommandToPath,
 } from "./methods/cliCommand.ts";
-import {
-  cancelTypelessVoice,
-  getTypelessVoiceActivity,
-  getTypelessVoiceState,
-  startTypelessVoice,
-  stopTypelessVoice,
-  watchTypelessVoice,
-} from "./methods/typelessVoice.ts";
+import { getTypelessVoiceState, toggleTypelessVoice } from "./methods/typelessVoice.ts";
 
 export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* () {
   const ipc = yield* DesktopIpc.DesktopIpc;
@@ -210,11 +203,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(uninstallCliCommand);
   yield* ipc.handle(addCliCommandToPath);
   yield* ipc.handle(getTypelessVoiceState);
-  yield* ipc.handle(startTypelessVoice);
-  yield* ipc.handle(stopTypelessVoice);
-  yield* ipc.handle(cancelTypelessVoice);
-  yield* ipc.handle(getTypelessVoiceActivity);
-  yield* ipc.handle(watchTypelessVoice);
+  yield* ipc.handle(toggleTypelessVoice);
   for (const previewMethod of PreviewIpc.methods) {
     // Explicit types preserve the error/service union of these heterogeneous preview methods.
     yield* ipc.handle<

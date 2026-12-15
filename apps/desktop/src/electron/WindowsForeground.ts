@@ -23,11 +23,6 @@ export interface WindowsForegroundApi {
   readonly setForegroundWindow: (windowHandle: bigint) => boolean;
   /** Sends one keyboard input event through user32 on Windows. */
   readonly sendKeyboardInput?: (virtualKey: number, keyUp: boolean) => boolean;
-  /** The next top-level window of `className` after `after` (0 starts over), or 0. */
-  readonly findTopLevelWindow: (after: bigint, className: string) => bigint;
-  readonly isWindow: (windowHandle: bigint) => boolean;
-  readonly isWindowVisible: (windowHandle: bigint) => boolean;
-  readonly getWindowExStyle: (windowHandle: bigint) => number;
 }
 
 const WINDOWS_SHELL_HOSTED_WINDOW_CLASSES = new Set(["ApplicationFrameWindow"]);
@@ -72,7 +67,6 @@ function isWindowsShellHostedForegroundWithApi(api: WindowsForegroundApi): boole
 let windowsForegroundApiPromise: Promise<WindowsForegroundApi> | undefined;
 
 const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-const GWL_EXSTYLE = -20;
 const INPUT_KEYBOARD = 1;
 const KEYEVENTF_EXTENDEDKEY = 0x0001;
 const KEYEVENTF_KEYUP = 0x0002;
@@ -239,43 +233,6 @@ export function loadWindowsForegroundApi(): Promise<WindowsForegroundApi> {
           paramsType: [DataType.BigInt],
           paramsValue: [windowHandle],
         }),
-      findTopLevelWindow: (after, className) =>
-        load({
-          library: user32,
-          funcName: "FindWindowExW",
-          retType: DataType.BigInt,
-          paramsType: [DataType.BigInt, DataType.BigInt, DataType.U8Array, DataType.BigInt],
-          paramsValue: [0n, after, Buffer.from(`${className}\0`, "utf16le"), 0n],
-        }) as bigint,
-      isWindow: (windowHandle) =>
-        load({
-          library: user32,
-          funcName: "IsWindow",
-          retType: DataType.Boolean,
-          paramsType: [DataType.BigInt],
-          paramsValue: [windowHandle],
-        }),
-      isWindowVisible: (windowHandle) =>
-        load({
-          library: user32,
-          funcName: "IsWindowVisible",
-          retType: DataType.Boolean,
-          paramsType: [DataType.BigInt],
-          paramsValue: [windowHandle],
-        }),
-      getWindowExStyle: (windowHandle) =>
-        Number(
-          BigInt.asUintN(
-            32,
-            load({
-              library: user32,
-              funcName: "GetWindowLongPtrW",
-              retType: DataType.BigInt,
-              paramsType: [DataType.BigInt, DataType.I32],
-              paramsValue: [windowHandle, GWL_EXSTYLE],
-            }) as bigint,
-          ),
-        ),
       sendKeyboardInput: (virtualKey, keyUp) =>
         load({
           library: user32,

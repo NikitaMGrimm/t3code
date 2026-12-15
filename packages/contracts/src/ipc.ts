@@ -1124,21 +1124,6 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
   pcm: Schema.Uint8Array,
 });
 
-/** Typeless dictation as the desktop app observes it, including sessions started from Typeless's own shortcut. */
-export const TypelessVoiceActivitySchema = Schema.Struct({
-  phase: Schema.Literals(["idle", "starting", "recording", "finishing"]),
-  sessionId: Schema.NullOr(Schema.Number),
-  /** `external` when the user pressed Typeless's shortcut while T3 Code was focused. */
-  origin: Schema.NullOr(Schema.Literals(["app", "external"])),
-  ended: Schema.NullOr(
-    Schema.Struct({
-      sessionId: Schema.Number,
-      reason: Schema.Literals(["finished", "cancelled", "no-response", "closed"]),
-    }),
-  ),
-});
-export type TypelessVoiceActivity = typeof TypelessVoiceActivitySchema.Type;
-
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
@@ -1277,15 +1262,8 @@ export interface DesktopBridge {
       readonly available: boolean;
       readonly shortcut: string | null;
     }>;
-    /** Taps the dictation shortcut, or joins a dictation Typeless is already running; null when it can't be pressed. */
-    start: () => Promise<TypelessVoiceActivity | null>;
-    /** Taps the shortcut again only while Typeless is still recording, so a finished dictation never restarts. */
-    stop: () => Promise<boolean>;
-    /** Discards a recording with Escape; `heardEscape` records one Typeless already received without sending another. */
-    cancel: (options?: { readonly heardEscape?: boolean }) => Promise<boolean>;
-    getActivity: () => Promise<TypelessVoiceActivity>;
-    /** Follows Typeless's live dictation state while subscribed, however it was started or stopped. */
-    onActivity: (listener: (activity: TypelessVoiceActivity) => void) => () => void;
+    /** Taps Typeless's dictation shortcut once to start or finish hands-free dictation. */
+    toggle: () => Promise<boolean>;
   };
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
