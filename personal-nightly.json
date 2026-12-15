@@ -2,7 +2,7 @@
   "repository": "NikitaMGrimm/t3code",
   "branch": "personal-nightly",
   "upstreamRepository": "pingdotgg/t3code",
-  "upstreamTag": "v0.1.17-nightly.20261214.6214",
+  "upstreamTag": "v0.1.17-nightly.20261214.6235",
   "pullRequests": [
     {
       "number": 50012,
@@ -27,19 +27,7 @@
       "url": "https://github.com/pingdotgg/t3code/pull/53780",
       "headRepository": "NikitaMGrimm/t3code",
       "baseRepository": "pingdotgg/t3code"
-    },
-    {
-      "number": 55930,
-      "title": "fix(web): Windows paths in replies from a Linux host stay text instead of broken file chips",
-      "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
-      "baseSha": "7c907c5fc03449a9b928e803519a87a5479a0788",
-      "headRef": "fix/foreign-os-file-links",
-      "baseRef": "main",
-      "author": "NikitaMGrimm",
-      "url": "https://github.com/pingdotgg/t3code/pull/55930",
-      "headRepository": "NikitaMGrimm/t3code",
-      "baseRepository": "pingdotgg/t3code"
     }
   ],
-  "prBaseline": "84584dda7429b5b0ecdf59e8f8210145f890f593"
+  "prBaseline": "f2ce510581be169b5f230b0e8391ac9e57e1a327"
 }
