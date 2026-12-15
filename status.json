@@ -1,17 +1,15 @@
 {
   "schema": 1,
-  "phase": "conflict",
+  "phase": "building",
   "upstreamTag": "v0.1.17-nightly.20261215.6275",
-  "conflicts": [
-    "apps/web/src/components/chat/composerEventScope.ts"
-  ],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261214.1797268959214",
+  "conflicts": [],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/49586799833",
   "releasedVersion": "0.1.17-nightly.20261214.1797268959214",
-  "baseCommit": "4d27605bcea163d3ae9fa85601b94c81bf40e394",
-  "sequence": 1797345230975,
-  "conflictPullRequest": 50012,
-  "conflictStage": "pull_request",
-  "conflictIdentity": "a0f3af6b97e8c6ad86cc226d852a291e7fe6761ee5364c4482d7e8b4b803e742",
+  "baseCommit": "03df0d71e54df26ded46310568e35aa95808859b",
+  "sequence": 1797351339603,
+  "resolvedTestImports": [],
+  "candidateCommit": "4e3d31206924db7c984dd76cb456e8f8d4bfed9c",
+  "candidateVersion": "0.1.17-nightly.20261215.1797351339603",
   "inputs": {
     "upstreamTag": "v0.1.17-nightly.20261215.6275",
     "pullRequests": [
@@ -26,7 +24,7 @@
         "baseRef": "main"
       }
     ],
-    "resolutions": "da4a0e2fa7ca8e9bee58c823919f9abd08183a0e9970d78810656d984d41d570"
+    "resolutions": "d3a5d3bb5fd393364e4ae44ecd9288d30be2e191e9e8228d79a6fd268d14f3bd"
   },
   "pullRequests": [
     {
