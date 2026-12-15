@@ -12,7 +12,7 @@ import {
 } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { render, stubGlobal } from "../../../test/render";
+import { render } from "../../../test/render";
 import { __setClientSettingsForTests, getClientSettings } from "../../hooks/useSettings";
 import { readBrowserClientSettings } from "../../clientPersistenceStorage";
 import { chooseRecordingMicrophone } from "../../speech/browserMicrophones";
@@ -309,7 +309,6 @@ it("tests the selected model after download and preserves its transcript across 
           status,
           transcriptionEnvironmentId: target.environmentId,
           transcriptionEnvironmentLabel: target.label,
-          usesTypeless: false,
           setup: {
             open: false,
             step: 0,
@@ -601,37 +600,4 @@ it("records from the first connected microphone in the saved order", async () =>
   await expect
     .element(screen.getByRole("button", { name: "Forget System default" }))
     .not.toBeInTheDocument();
-});
-
-it("uses an installed Typeless only until another destination is chosen", async () => {
-  const key = "t3code:voice-audio-grant:v1";
-  const saved = localStorage.getItem(key);
-  using cleanup = new DisposableStack();
-  cleanup.defer(() =>
-    saved === null ? localStorage.removeItem(key) : localStorage.setItem(key, saved),
-  );
-  localStorage.removeItem(key);
-  using _bridge = stubGlobal("desktopBridge", {
-    typelessVoice: {
-      getState: async () => ({ installed: true, available: true, shortcut: "LeftCtrl+LeftWin" }),
-      toggle: async () => true,
-    },
-  });
-  await using screen = await render(
-    <SettingsScopeProvider search={{}} onChange={() => {}}>
-      <VoiceSettingsPanel />
-    </SettingsScopeProvider>,
-  );
-  const destination = screen.getByRole("combobox", { name: "Transcribe with" });
-
-  await expect.element(destination).toHaveTextContent("Typeless");
-  await expect.element(screen.getByText(/LeftCtrl\+LeftWin/)).toBeVisible();
-  await expect.element(screen.getByText("Your dictionary")).not.toBeInTheDocument();
-
-  await userEvent.click(destination);
-  await userEvent.click(screen.getByRole("option", { name: "Off" }));
-
-  await expect.element(destination).toHaveTextContent("Off");
-  await expect.element(screen.getByText("Your dictionary")).toBeVisible();
-  expect(JSON.parse(localStorage.getItem(key) ?? "null")).toBe("off");
 });

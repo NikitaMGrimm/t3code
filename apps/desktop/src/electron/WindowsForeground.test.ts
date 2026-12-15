@@ -3,7 +3,6 @@ import { vi } from "vite-plus/test";
 
 import {
   activateWindowsForegroundWithApi,
-  createKeyboardInput,
   type WindowsForegroundApi,
 } from "./WindowsForeground.ts";
 
@@ -38,33 +37,8 @@ function makeApi(input: {
       attach ? (input.attached ?? true) : true,
     ),
     setForegroundWindow: vi.fn(() => input.activated ?? true),
-    sendKeyboardInput: vi.fn(() => true),
   } satisfies WindowsForegroundApi;
 }
-
-describe("Windows keyboard input", () => {
-  it("builds a key-down INPUT record", () => {
-    const input = createKeyboardInput(0xa2, false);
-
-    assert.equal(input.length, 40);
-    assert.equal(input.readUInt32LE(0), 1);
-    assert.equal(input.readUInt16LE(8), 0xa2);
-    assert.equal(input.readUInt32LE(12), 0);
-  });
-
-  it("marks key-up INPUT records", () => {
-    const input = createKeyboardInput(0xa2, true, 0x1d);
-
-    assert.equal(input.readUInt16LE(8), 0xa2);
-    assert.equal(input.readUInt16LE(10), 0x1d);
-    assert.equal(input.readUInt32LE(12), 0x0002);
-  });
-
-  it.each([0x5b, 0x5c, 0xa3, 0xa5, 0x25])("marks virtual key %i as extended", (virtualKey) => {
-    assert.equal(createKeyboardInput(virtualKey, false).readUInt32LE(12), 0x0001);
-    assert.equal(createKeyboardInput(virtualKey, true).readUInt32LE(12), 0x0003);
-  });
-});
 
 describe("Windows foreground activation", () => {
   it.each([8])("activates a %i-byte native window handle", (bytes) => {

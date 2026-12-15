@@ -1254,17 +1254,6 @@ export interface DesktopBridge {
    * `threadPopoutName`. Does nothing when another window has the keyboard by then.
    */
   pasteAsText: (threadPopoutName?: string) => Promise<void>;
-  typelessVoice?: {
-    getState: () => Promise<{
-      /** Typeless is installed for this Windows account. */
-      readonly installed: boolean;
-      /** Installed, and T3 Code can press its dictation shortcut. */
-      readonly available: boolean;
-      readonly shortcut: string | null;
-    }>;
-    /** Taps Typeless's dictation shortcut once to start or finish hands-free dictation. */
-    toggle: () => Promise<boolean>;
-  };
   onMenuAction: (listener: (action: string) => void) => () => void;
   onSnapShotEvent: (listener: (event: DesktopSnapShotEvent) => void) => () => void;
   onQuitShortcut: (listener: (event: QuitShortcutHintEvent) => void) => () => void;

@@ -23,12 +23,10 @@ export function useRawAudioChoice() {
 export function readRawAudioChoice() {
   return readLocalStorageValue(RAW_AUDIO_KEY, null, RawAudioChoice);
 }
-// "device" is Apple Speech in the macOS desktop app and "typeless" is the Typeless app on Windows.
-// Audio stays on this device, so both stay out of the shared contract.
+// "device" is Apple Speech in the macOS desktop app. Audio stays on this device, so it stays out of the shared contract.
 const AudioDestination = Schema.Union([
   VoiceTranscriptionDestination,
   Schema.Struct({ kind: Schema.Literal("device") }),
-  Schema.Struct({ kind: Schema.Literal("typeless") }),
 ]);
 export type AudioDestination = typeof AudioDestination.Type;
 const Grant = Schema.Struct({ id: Schema.String, destination: AudioDestination });
