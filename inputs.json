@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261214.6214",
+    "upstreamTag": "v0.1.17-nightly.20261214.6235",
     "pullRequests": [
       {
         "number": 50012,
@@ -11,14 +11,9 @@
         "number": 53780,
         "headSha": "cd36e0c8b908cfc7329394a4a5917b4711e4c192",
         "baseRef": "main"
-      },
-      {
-        "number": 55930,
-        "headSha": "c67b696d6fce1a1fda4daa774181d868caf0c9d6",
-        "baseRef": "main"
       }
     ],
-    "resolutions": "edec142bc31953f7761d4baad12379bda141115c45c72f66570364789124f847"
+    "resolutions": "da4a0e2fa7ca8e9bee58c823919f9abd08183a0e9970d78810656d984d41d570"
   },
-  "observedAt": 1797268777.72206
+  "observedAt": 1797304546.5673037
 }
