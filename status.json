@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261216.6303",
+  "upstreamTag": "v0.1.17-nightly.20261216.6316",
   "conflicts": [
     "apps/web/src/components/chat/ChatComposer.tsx",
     "packages/client-runtime/src/state/commandPermissions.test.ts"
@@ -9,11 +9,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261215.1797351339603",
   "releasedVersion": "0.1.17-nightly.20261215.1797351339603",
   "baseCommit": "65b6b68290171de7fd679a2c2c465d94deb70b18",
-  "sequence": 1797391914780,
+  "sequence": 1797414989745,
   "conflictStage": "personal",
-  "conflictIdentity": "3407133ea482eb5637575058818d34c957291bfc8cecb50570b5d2247c5009b3",
+  "conflictIdentity": "e3974e87688e6b76d153e4249b7787a0166e84513b5a663b9b03dce68fe48802",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261216.6303",
+    "upstreamTag": "v0.1.17-nightly.20261216.6316",
     "pullRequests": [
       {
         "number": 50012,
