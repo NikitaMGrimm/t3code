@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261217.6373",
+  "upstreamTag": "v0.1.17-nightly.20261217.6386",
   "conflicts": [
     "apps/server/src/device/DeviceService.test.ts",
     "apps/server/src/device/DeviceService.ts",
     "apps/web/src/components/chat/ChatComposer.tsx",
+    "apps/web/src/components/chat/usePasteToFocusComposer.ts",
     "apps/web/src/components/settings/ConnectionsSettings.logic.ts",
     "apps/web/src/components/sidebar/useUpdateEverything.ts",
     "packages/client-runtime/src/state/commandPermissions.test.ts"
@@ -13,11 +14,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261215.1797351339603",
   "releasedVersion": "0.1.17-nightly.20261215.1797351339603",
   "baseCommit": "65b6b68290171de7fd679a2c2c465d94deb70b18",
-  "sequence": 1797512215595,
+  "sequence": 1797535706086,
   "conflictStage": "personal",
-  "conflictIdentity": "1aaa3d2db17874d080eaf5176f18b4c3e451249c86753f2585fc0dc034c0433f",
+  "conflictIdentity": "1f6c1f7c243d7d0f3baed96dc6b1afd2f1ce1ceccea1f4e14d4c60d5bfcc4162",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261217.6373",
+    "upstreamTag": "v0.1.17-nightly.20261217.6386",
     "pullRequests": [
       {
         "number": 50012,
