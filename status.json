@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261217.6360",
+  "upstreamTag": "v0.1.17-nightly.20261217.6373",
   "conflicts": [
     "apps/server/src/device/DeviceService.test.ts",
     "apps/server/src/device/DeviceService.ts",
@@ -13,11 +13,11 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261215.1797351339603",
   "releasedVersion": "0.1.17-nightly.20261215.1797351339603",
   "baseCommit": "65b6b68290171de7fd679a2c2c465d94deb70b18",
-  "sequence": 1797489683406,
+  "sequence": 1797512215595,
   "conflictStage": "personal",
-  "conflictIdentity": "543aea94f73936ef81532c2995fb6a680a27ca814628b34b6d0e2e0eb34cdb73",
+  "conflictIdentity": "1aaa3d2db17874d080eaf5176f18b4c3e451249c86753f2585fc0dc034c0433f",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261217.6360",
+    "upstreamTag": "v0.1.17-nightly.20261217.6373",
     "pullRequests": [
       {
         "number": 50012,
