@@ -6,7 +6,10 @@ import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
 import type { ComposerAttachmentInsertion } from "@t3tools/client-runtime/composer-editor/attachment-insertion";
-import { DESKTOP_PASTE_AS_TEXT_EVENT } from "../../lib/desktopPasteAsText";
+import {
+  consumeDesktopPasteAsText,
+  DESKTOP_PASTE_AS_TEXT_EVENT,
+} from "../../lib/desktopPasteAsText";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { isPreviewFocused } from "../../lib/previewFocus";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
@@ -440,6 +443,7 @@ export interface ChatComposerHandle {
     clipboardData: DataTransfer,
     options: { bypassAutoAttachment: boolean },
   ) => boolean;
+  pasteClipboardEvent: (event: ClipboardEvent, plainTextOnly?: boolean) => boolean;
   citeAssistantText: (
     citation: AssistantCitation,
     sourceAnchor: AssistantCitationSourceAnchor,
@@ -4461,6 +4465,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           return true;
         }
         return insertComposerTextAtEndStable(paste.text);
+      },
+      pasteClipboardEvent: (event, plainTextOnly = false) => {
+        if (!canInsertComposerText) return false;
+        const keyboardPasteAsText = consumePasteAsTextShortcut(pasteAsTextShortcutUntilRef);
+        const desktopPasteAsText = consumeDesktopPasteAsText(event.target);
+        const bypassAutoAttachment = plainTextOnly || desktopPasteAsText || keyboardPasteAsText;
+        return (
+          composerEditorRef.current?.pasteClipboardEvent(event, {
+            plainTextOnly: bypassAutoAttachment,
+            foldText: (paste) =>
+              !paste.context?.records.length && foldPastedText(paste.text, bypassAutoAttachment),
+          }) ?? false
+        );
       },
       citeAssistantText: (citation, sourceAnchor) =>
         insertComposerTextStable(
