@@ -5,7 +5,10 @@ import {
   captureAssistantTextSelection,
   resolveAssistantCitationRange,
 } from "./lib/assistantTextSelection";
-import { chatMarkdownClipboardPayload, serializeTableElementToCsv } from "./markdown-clipboard";
+import {
+  chatMarkdownClipboardPayload,
+  serializeTableElementToCsv,
+} from "@t3tools/shared/markdownClipboard";
 
 // The markup MarkdownMath renders once KaTeX has typeset a formula.
 function formula(tex: string, display = false) {

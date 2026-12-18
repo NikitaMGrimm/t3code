@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { chatMarkdownClipboardPayload, serializeCodeBlockToMarkdown } from "./markdown-clipboard";
+import {
+  chatMarkdownClipboardPayload,
+  serializeCodeBlockToMarkdown,
+} from "@t3tools/shared/markdownClipboard";
 
 function clipboardDocument() {
   return {
