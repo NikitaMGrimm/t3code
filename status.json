@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "phase": "conflict",
-  "upstreamTag": "v0.1.17-nightly.20261218.6412",
+  "upstreamTag": "v0.1.17-nightly.20261218.6418",
   "conflicts": [
     "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
     "apps/web/src/components/chat/ChatComposer.tsx"
@@ -9,12 +9,12 @@
   "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261215.1797351339603",
   "releasedVersion": "0.1.17-nightly.20261215.1797351339603",
   "baseCommit": "65b6b68290171de7fd679a2c2c465d94deb70b18",
-  "sequence": 1797583015969,
+  "sequence": 1797591415139,
   "conflictPullRequest": 50012,
   "conflictStage": "pull_request",
-  "conflictIdentity": "e42099694b4f4280a95243f50501aed15e34a57091b585512dd5279d746eb18d",
+  "conflictIdentity": "57298068625427c7fa4271893886d5b6427b2189fc6ef4d9a850f32308c3cfe9",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261218.6412",
+    "upstreamTag": "v0.1.17-nightly.20261218.6418",
     "pullRequests": [
       {
         "number": 50012,
