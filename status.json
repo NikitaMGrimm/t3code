@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.17-nightly.20261218.6418",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/50305963352",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.17-nightly.20261218.6444",
+  "conflicts": [
+    "apps/web/src/components/BranchPicker.tsx",
+    "apps/web/src/components/sidebar/updateEverything.logic.ts"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.17-nightly.20261218.1797600818668",
   "releasedVersion": "0.1.17-nightly.20261218.1797600818668",
-  "baseCommit": "91955f68f0950ac440c17567bd33bb586a63f529",
-  "sequence": 1797600818668,
-  "resolvedTestImports": [],
-  "candidateCommit": "d986467bc0d1ef43f04a0f6e7fd323a8b36e12ca",
-  "candidateVersion": "0.1.17-nightly.20261218.1797600818668",
+  "baseCommit": "d986467bc0d1ef43f04a0f6e7fd323a8b36e12ca",
+  "sequence": 1797637450803,
+  "conflictStage": "personal",
+  "conflictIdentity": "0f5d7f11fcaeb37bf9c13454f5e0b74b1308a18606685d810388f443177e5955",
   "inputs": {
-    "upstreamTag": "v0.1.17-nightly.20261218.6418",
+    "upstreamTag": "v0.1.17-nightly.20261218.6444",
     "pullRequests": [
       {
         "number": 50012,
