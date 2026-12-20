@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.18-nightly.20261219.6478",
+  "phase": "building",
+  "upstreamTag": "v0.1.18-nightly.20261219.6491",
   "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/50503407082",
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/50574525128",
   "releasedVersion": "0.1.18-nightly.20261219.1797693174137",
-  "baseCommit": "d986467bc0d1ef43f04a0f6e7fd323a8b36e12ca",
-  "sequence": 1797693174137,
+  "baseCommit": "648d8a546edebbc34de0957b2ec63e1af6ec538d",
+  "sequence": 1797736481631,
   "resolvedTestImports": [],
-  "candidateCommit": "648d8a546edebbc34de0957b2ec63e1af6ec538d",
-  "candidateVersion": "0.1.18-nightly.20261219.1797693174137",
+  "candidateCommit": "055816bd359866ba4b6a2016833a19457d440553",
+  "candidateVersion": "0.1.18-nightly.20261219.1797736481631",
   "inputs": {
-    "upstreamTag": "v0.1.18-nightly.20261219.6478",
+    "upstreamTag": "v0.1.18-nightly.20261219.6491",
     "pullRequests": [
       {
         "number": 50012,
