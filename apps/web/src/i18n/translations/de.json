@@ -10693,6 +10693,12 @@
     ],
     " gelesen"
   ],
+  "9934be8a15d616f3": [
+    [
+      "amount"
+    ],
+    " (teilweise)"
+  ],
   "730cbd27813906fc": [
     [
       "count",
@@ -14109,6 +14115,7 @@
   "08ff4b5e32bc46b8": "Keine passenden Projekte.",
   "6392f9e0f61ae70c": "Noch keine Projekte",
   "19df05d390e2c3ae": "Alle Projekte anzeigen",
+  "2c9a9539e606d4fd": "Keine Threads in den ausgewählten Umgebungen",
   "84fa7d3765db7e84": "Noch keine Threads",
   "5a1318ba39deca58": [
     {
@@ -15969,6 +15976,27 @@
     "“ loslösen?"
   ],
   "a7c968e6e1d16e87": "Dadurch werden die Threads der Gruppe aus deinem Bereich „Angeheftet“ entfernt.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          [
+            "count"
+          ],
+          " Thread loslösen?"
+        ],
+        "other": [
+          [
+            "count"
+          ],
+          " Threads loslösen?"
+        ]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Dadurch werden diese Threads aus deinem Bereich „Angeheftet“ entfernt.",
   "d1b05dce314d9c1e": "Thread „dieser Thread“ loslösen?",
   "d76787f796274a3c": [
     "Thread „",
@@ -39460,6 +39488,7 @@
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
   "d474542c17ada902": "Überschreibung hinzufügen",
   "8077d6efcae6cf94": "Issues werden geladen",
+  "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
   "b46f95748bc81c25": "Schließe die anderen Tabs dieses Profils, um Passkeys zu verwenden.",
   "01845ba7c0b6a7f7": "Passkeys von diesem PC nicht mehr verwenden",
   "5a55d29ae48957c1": "Passkeys von diesem PC verwenden",

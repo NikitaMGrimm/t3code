@@ -10779,6 +10779,12 @@
       "path"
     ]
   ],
+  "9934be8a15d616f3": [
+    [
+      "amount"
+    ],
+    " (delvis)"
+  ],
   "730cbd27813906fc": [
     [
       "count",
@@ -14186,6 +14192,7 @@
   "08ff4b5e32bc46b8": "Inga matchande projekt.",
   "6392f9e0f61ae70c": "Inga projekt än",
   "19df05d390e2c3ae": "Visa alla projekt",
+  "2c9a9539e606d4fd": "Inga trådar i de valda miljöerna",
   "84fa7d3765db7e84": "Inga trådar än",
   "5a1318ba39deca58": [
     {
@@ -15964,6 +15971,29 @@
     "”?"
   ],
   "a7c968e6e1d16e87": "Det här flyttar gruppens trådar från dina fästa trådar.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Lossa ",
+          [
+            "count"
+          ],
+          " tråd?"
+        ],
+        "other": [
+          "Lossa ",
+          [
+            "count"
+          ],
+          " trådar?"
+        ]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Det här flyttar dessa trådar från dina fästa trådar.",
   "d1b05dce314d9c1e": "Lossa tråden ”den här tråden”?",
   "d76787f796274a3c": [
     "Lossa tråden ”",
@@ -39397,6 +39427,7 @@
   "1c62629150f90c20": "Alla repon som ägaren har",
   "d474542c17ada902": "Lägg till åsidosättning",
   "8077d6efcae6cf94": "Läser in ärenden",
+  "cd87cdd348f8dc82": "Kunde inte läsa in ärenden",
   "b46f95748bc81c25": "Stäng profilens andra flikar för att använda lösenordsnycklar.",
   "01845ba7c0b6a7f7": "Sluta använda lösenordsnycklar från den här datorn",
   "5a55d29ae48957c1": "Använd lösenordsnycklar från den här datorn",

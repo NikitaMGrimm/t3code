@@ -10671,6 +10671,12 @@
       "path"
     ]
   ],
+  "9934be8a15d616f3": [
+    [
+      "amount"
+    ],
+    " (partiel)"
+  ],
   "730cbd27813906fc": [
     [
       "count",
@@ -14075,6 +14081,7 @@
   "08ff4b5e32bc46b8": "Aucun projet correspondant.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "19df05d390e2c3ae": "Afficher tous les projets",
+  "2c9a9539e606d4fd": "Aucun fil dans les environnements sélectionnés",
   "84fa7d3765db7e84": "Aucun fil pour l’instant",
   "5a1318ba39deca58": [
     {
@@ -15840,6 +15847,29 @@
     " » ?"
   ],
   "a7c968e6e1d16e87": "Les fils du groupe seront retirés de votre section des épinglés.",
+  "7bac7ac07f4f49f6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Désépingler ",
+          [
+            "count"
+          ],
+          " fil ?"
+        ],
+        "other": [
+          "Désépingler ",
+          [
+            "count"
+          ],
+          " fils ?"
+        ]
+      }
+    ]
+  ],
+  "d6c1accd646153b4": "Ces fils seront retirés de votre section des épinglés.",
   "d1b05dce314d9c1e": "Désépingler le fil « ce fil » ?",
   "d76787f796274a3c": [
     "Désépingler le fil « ",
@@ -39275,6 +39305,7 @@
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
   "d474542c17ada902": "Ajouter un remplacement",
   "8077d6efcae6cf94": "Chargement des tickets",
+  "cd87cdd348f8dc82": "Impossible de charger les tickets",
   "b46f95748bc81c25": "Fermez les autres onglets de ce profil pour utiliser les clés d’accès.",
   "01845ba7c0b6a7f7": "Ne plus utiliser les clés d’accès de ce PC",
   "5a55d29ae48957c1": "Utiliser les clés d’accès de ce PC",
