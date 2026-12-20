@@ -1,17 +1,19 @@
 {
   "schema": 1,
-  "phase": "ready",
-  "upstreamTag": "v0.1.18-nightly.20261219.6491",
-  "conflicts": [],
-  "runUrl": "https://github.com/NikitaMGrimm/t3code/actions/runs/50574525128",
+  "phase": "conflict",
+  "upstreamTag": "v0.1.18-nightly.20261220.6504",
+  "conflicts": [
+    "apps/server/src/device/DeviceService.ts",
+    "apps/server/src/serverSettings.ts"
+  ],
+  "runUrl": "https://github.com/NikitaMGrimm/t3code/releases/tag/v0.1.18-nightly.20261219.1797736481631",
   "releasedVersion": "0.1.18-nightly.20261219.1797736481631",
-  "baseCommit": "648d8a546edebbc34de0957b2ec63e1af6ec538d",
-  "sequence": 1797736481631,
-  "resolvedTestImports": [],
-  "candidateCommit": "055816bd359866ba4b6a2016833a19457d440553",
-  "candidateVersion": "0.1.18-nightly.20261219.1797736481631",
+  "baseCommit": "055816bd359866ba4b6a2016833a19457d440553",
+  "sequence": 1797739048137,
+  "conflictStage": "personal",
+  "conflictIdentity": "dd822ac9ed475d5612af0d0a061e049420c8f7fc20e55b48db9d57f89ec53340",
   "inputs": {
-    "upstreamTag": "v0.1.18-nightly.20261219.6491",
+    "upstreamTag": "v0.1.18-nightly.20261220.6504",
     "pullRequests": [
       {
         "number": 50012,
